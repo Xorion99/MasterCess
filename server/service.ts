@@ -126,6 +126,18 @@ for(const m of await roster(q))if(m.active||s.members[m.id])s.members[m.id]=m
 for(const g of s.games)if(g.state==='Prevista'&&g.t>now)sync(g,s)}
 for(const g of s.games)if(g.state!=='Annullata')for(const u in g.rows)check(g.t>(s.open[u]?.cut||0),'Sovrapposizione con saldi iniziali')
 board(s)
-if(!c.preview)await save(q,s)}
+if(!c.preview){await save(q,s);if(["close","correct","cash","adjust","opening","food","void","finish"].includes(k))await project(q,s)}}
 return {code,s}}
 const hourLimit=3600000
+
+export async function project(q:Tx,s:Season){
+const accounts=board(s)
+await q`delete from allocations where season=${s.id}`
+await q`delete from obligations where season=${s.id}`
+const receipts=s.payments.map(p=>({season:s.id,uid:p.uid,payment:p.id,operator_id:p.by,received:new Date(p.t),original:p.amount}))
+const entries=accounts.flatMap(a=>a.entries.map(e=>({season:s.id,uid:a.uid,episode:e.id,game:e.game||null,occurred:new Date(e.t),code:e.code,base:e.base,net:e.net,paid:e.paid,food:e.food,voided:e.void,trace:q.json(e.steps)})))
+const allocations=accounts.flatMap(a=>a.entries.flatMap(e=>Object.entries(e.allocations).map(([payment,amount])=>({season:s.id,uid:a.uid,episode:e.id,payment,amount}))))
+for(let i=0;i<receipts.length;i+=500)await q`insert into receipts ${q(receipts.slice(i,i+500))} on conflict do nothing`
+for(let i=0;i<entries.length;i+=500)await q`insert into obligations ${q(entries.slice(i,i+500))}`
+for(let i=0;i<allocations.length;i+=500)await q`insert into allocations ${q(allocations.slice(i,i+500))}`
+}

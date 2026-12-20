@@ -19,3 +19,46 @@ do $$declare t text;begin foreach t in array array['members','tokens','attempts'
 execute format('alter table %I enable row level security',t);
 execute format('revoke all on %I from public',t);
 end loop;end$$;
+
+-- Proiezioni ricostruibili. La chiave episodio resta stabile durante i replay.
+create table if not exists obligations (
+  season uuid references seasons not null,
+  uid uuid references members not null,
+  episode text not null,
+  game uuid,
+  occurred timestamptz not null,
+  code text not null,
+  base bigint not null check(base>=0),
+  net bigint not null check(net between 0 and base),
+  paid bigint not null check(paid between 0 and net),
+  food boolean not null,
+  voided boolean not null,
+  trace jsonb not null,
+  check(not food or (code='UNDER_NET' and paid=0)),
+  check(not voided or (code='EXTRA' and paid=0)),
+  primary key(season,uid,episode)
+);
+create index if not exists pending_by_member on obligations(season,uid,occurred) where paid<net and not food and not voided;
+create index if not exists by_game on obligations(game,uid);
+create table if not exists receipts(
+  season uuid references seasons not null,
+  uid uuid references members not null,
+  payment uuid not null unique,
+  operator_id uuid references members not null,
+  received timestamptz not null,
+  original bigint not null check(original>0),
+  primary key(season,uid,payment)
+);
+create index if not exists received_on on receipts(season,received);
+create table if not exists allocations(
+  season uuid not null,uid uuid not null,episode text not null,payment uuid not null,
+  amount bigint not null check(amount>0),
+  foreign key(season,uid,episode) references obligations,
+  foreign key(season,uid,payment) references receipts,
+  primary key(season,uid,episode,payment)
+);
+create or replace trigger receipt_lock before update or delete on receipts for each row execute function immutable();
+alter table obligations enable row level security;
+alter table receipts enable row level security;
+alter table allocations enable row level security;
+revoke all on obligations,receipts,allocations from public;

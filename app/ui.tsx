@@ -1,6 +1,6 @@
 import {useState,type ReactNode} from 'react'
 import {local,stamp,when,money,type Game,type Season,type Rules,type Member,type Account} from '../domain'
-export type Data={me:Member,members:Member[],s?:Season,seasons:{id:string,name:string,closed:boolean}[],r:Rules,version:number,sound:boolean,seen:Record<string,number>,logo:string,audit:{actor:string,action:string,stamp:string,request:string,changes:unknown}[]}
+export type Data={accounts:Account[],me:Member,members:Member[],s?:Season,seasons:{id:string,name:string,closed:boolean}[],r:Rules,version:number,sound:boolean,seen:Record<string,number>,logo:string,audit:{actor:string,action:string,stamp:string,request:string,changes:unknown}[]}
 export type Cmd={action:string,uid?:string,game?:string,reason?:string,data?:unknown,file?:File}
 export type Act=(cmd:Cmd,preview?:boolean)=>void
 export const dt=(t:number)=>local(t).toFormat("yyyy-MM-dd'T'HH:mm")

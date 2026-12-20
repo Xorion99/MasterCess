@@ -99,3 +99,4 @@ section{padding:10px}
 .hero{padding:18px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(min-width:950px){.homegrid{display:grid;grid-template-columns:1.55fr 1fr;gap:24px}.homegrid .hero h2{font-size:58px}.homegrid .hero{margin-top:12px}}

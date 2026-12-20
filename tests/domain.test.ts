@@ -16,3 +16,31 @@ test('C01–06',()=>{for(const outcome of ['Rifiutato','Raddoppio perso','Raddop
 function season(){return {id:'s',name:'s',start:t,end:t+week*12,open:{},members:{},food:{},voids:{},payments:[],games:[0,0.4,1,2].map((d,i):Game=>({id:String(i),t:t+d*week,rules:defaults,rows:{u:{...present,events:i?[]:ev('UNDER_NET')}},coach:{u:false},state:'Chiusa',hero:'',mvp:''}))} as Season}
 test('P01–12 replay',()=>{const s=season(),read=()=>account(s,'u');expect(read().extra).toBe(200);expect(read()).toEqual(read());s.voids['2:u:extra']='errore';expect(read().debt).toBe(400);s.food['0:u:0']=t+hour;expect(read()).toMatchObject({cash:0,rank:0,debt:0});s.food={};s.payments.push({amount:300,t:t+hour,id:'p',uid:'u',changes:[],by:'a'});expect(read()).toMatchObject({rank:300,debt:0,extra:0});s.games[0].rows.u.events=[];expect(read().credit).toBe(300);for(const n of [100,400])expect(()=>settlement(325,n)).toThrow();expect(()=>settlement(325,325)).not.toThrow();s.open.u={cash:500,rank:1000,debt:700,extra:200,cut:t,at:t,hero:false,mvp:false,life:false,streak:0};s.games=[];s.payments=[];expect(read()).toMatchObject({debt:700,cash:500,rank:1000})})
 test('S08',()=>{const s=season();s.games.push(...calendar(s,defaults,t).map(t=>({...s.games[0],t})));expect(calendar(s,defaults,t)).toEqual([])})
+test('S01–02 snapshot e correzione di una presenza con replay',()=>{
+const s=season()
+s.games[0].hero='u'
+s.games[1].rows.u.events=ev('UNDER_NET')
+s.games[2].rows.u.events=ev('UNDER_NET')
+const first=account(s,'u')
+expect(first.results['1'].fines[0].net).toBe(150)
+s.games[1].rows.u={...abs,poll:'Assente'}
+const revised=account(s,'u')
+expect(revised.results['2'].fines[0].net).toBe(150)
+expect(revised.a.streak).toBe(2)
+expect(first.results['1'].fines[0].net).toBe(150)
+})
+test('Gli sconti non eccedono il residuo in ogni ciclo, con centesimi dispari',()=>{
+for(let streak=0;streak<12;streak++)for(const price of [0,1,25,51,100,301,1001]){
+const rules=structuredClone(defaults)
+rules.types.PHENOMENON.price=price
+const result=assess({...initial(),streak,hero:true,life:true},{...present,events:ev('PHENOMENON','PHENOMENON','UNDER_NET')},false,t,rules)
+for(const f of result.fines){
+expect(f.net).toBeGreaterThanOrEqual(0)
+expect(f.base-f.net).toBe(f.steps.reduce((v,s)=>v+s.discount,0))
+for(const step of f.steps)expect(step.discount).toBeLessThanOrEqual(step.before)}
+if(streak===0&&price)expect(result.fines[1].net).toBe(Math.ceil(price/2))}})
+test('Credito manuale: vincoli per episodio e residuo',()=>{
+expect(net(run({...pair,allocation:{'1':75}},{streak:3}))).toEqual([50,225])
+expect(()=>run({...pair,allocation:{'0':51}},{streak:3})).toThrow()
+expect(()=>run({...pair,allocation:{'1':101}},{streak:3})).toThrow()
+})

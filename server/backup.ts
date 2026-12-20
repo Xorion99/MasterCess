@@ -1,3 +1,4 @@
+import {project} from './service'
 import {createCipheriv,createDecipheriv,randomBytes} from 'node:crypto'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {db} from './db'
@@ -47,6 +48,7 @@ await q.unsafe(schema)
 for(const table of tables){
 const rows=await q`insert into ${q(table)} select * from jsonb_populate_recordset(null::${q(table)},${q.json(data.rows[table])}::jsonb) returning 1`
 check(rows.length===data.rows[table].length)}
+for(const season of data.rows.seasons)await project(q,season.data)
 check(JSON.stringify(totals(await q`select data from seasons`))===JSON.stringify(data.summary),'Saldi discordanti')
 for(const id of data.assets){check(photos[id]);await storage(id,photos[id])}
 })

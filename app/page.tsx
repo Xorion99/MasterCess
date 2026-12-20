@@ -41,7 +41,9 @@ if('serviceWorker'in navigator&&process.env.NODE_ENV==='production')navigator.se
 queueMicrotask(()=>void run(()=>read()));const timer=setInterval(()=>tick(Date.now()),60000)
 return()=>{clearInterval(timer);window.removeEventListener('offline',update);window.removeEventListener('online',update)}},[])
 const s=d?.s,me=d?.me,manager=me?.admin||me?.coach,can=manager&&!s?.final
-const list=s?board(s):[],mine=list.find(a=>a.uid===me?.id),games=s?[...s.games].sort((a,b)=>a.t-b.t):[],g=games.find(x=>x.id===game),next=games.find(x=>x.state==='Live')||games.find(x=>x.state==='Prevista')
+const list=d?.accounts||[],mine=list.find(a=>a.uid===me?.id),games=s?[...s.games].sort((a,b)=>a.t-b.t):[],g=games.find(x=>x.id===game),next=games.find(x=>x.state==='Live')||games.find(x=>x.state==='Prevista')
+const opened=games.filter(h=>h.state==='Chiusa')
+const lastGame=opened.at(-1),due=games.filter(h=>h.state==='Prevista'||h.state==='Live')
 const notices=mine?.entries.filter(e=>e.net>0&&e.game&&e.code!=='EXTRA'&&!games.find(h=>h.id===e.game)?.history).reverse()||[]
 const unread=notices.filter(e=>d?.seen[e.id]!==e.net)
 const sound=()=>{if(d?.sound){const ctx=new AudioContext(),o=ctx.createOscillator(),v=ctx.createGain();v.gain.value=.05;o.connect(v);v.connect(ctx.destination);o.frequency.exponentialRampToValueAtTime(880,ctx.currentTime+.18);o.start();o.stop(ctx.currentTime+.2);o.onended=()=>ctx.close()}}
@@ -74,16 +76,23 @@ return <MotionConfig reducedMotion="user">{(msg||offline||busy)&&<aside role="st
 <main className="app">
 {code&&<section>Codice privato · 48 ore<pre>{code}</pre><button onClick={()=>invite('')}>Ho consegnato il codice</button></section>}
 {d.seasons.length>0&&<select className="season" aria-label="Stagione" value={s?.id||''} onChange={e=>{const id=e.target.value;nav('Home');void run(()=>read(id||undefined))}}>{!d.seasons.some(x=>!x.closed)&&<option value="">Nessuna stagione aperta</option>}{d.seasons.map(x=><option key={x.id} value={x.id}>{x.name}{x.closed?' · Archivio':''}</option>)}</select>}
-<motion.div key={page+game} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
+<motion.div key={page+game} initial={{y:8}} animate={{y:0}}>
 <h1>{preview?'Anteprima':page==='Home'?'Ciao, '+me.name+'!':page}</h1>
 {preview&&<><p>Verifica i dati prima della conferma. Importi in euro.</p>
+{preview.cmd.action==='global'&&<p>Cassa senza dettaglio {money(preview.s.global?.amount||0)} · {preview.cmd.reason}</p>}
+{preview.cmd.action==='history'&&<p>Ricostruzione del {when(Number(preview.cmd.data))}</p>}
+{preview.s.final&&<p>KING {preview.s.members[preview.s.final.king]?.name||'—'} · SHIT {preview.s.members[preview.s.final.shit]?.name||'—'} · {preview.s.final.dinner}</p>}
+
 {preview.s.games.filter(h=>h.id===preview.cmd.game).map(h=><Summary key={h.id} s={preview.s} g={h} list={board(preview.s)}/>)}
-{board(preview.s).map(a=><article key={a.uid}><Name m={preview.s.members[a.uid]}/><p>Debito {money(list.find(x=>x.uid===a.uid)?.debt||0)} → {money(a.debt)} · Cash {money(a.cash)} · Credito {money(a.credit)} · Ranking {money(a.rank)}</p></article>)}
+{board(preview.s).map(a=><article key={a.uid}><Name m={preview.s.members[a.uid]}/><p>Debito {money(list.find(x=>x.uid===a.uid)?.debt||0)} → {money(a.debt)} · Cash {money(a.cash)} · Credito {money(a.credit)} · Ranking {money(a.rank)} · Maggiorazioni {money(a.extra)} · Serie {a.a.streak} · Jolly {a.a.next?when(a.a.next):"disponibile"}</p></article>)}
 <button onClick={()=>show(undefined)}>Indietro</button><button className="primary" onClick={()=>act(preview.cmd)}>Conferma operazione</button></>}<div hidden={!!preview}>
 {!s&&<p>Nessuna stagione aperta. {me.admin&&page!=='Gestione'&&<button onClick={()=>nav('Gestione')}>Crea stagione</button>}</p>}
 {s?.final&&<p>KING {s.members[s.final.king]?.name||'—'} · SHIT {s.members[s.final.shit]?.name||'—'} · {s.final.dinner}</p>}
 {['Home','Gestione'].includes(page)&&next&&<button className="wide line" onClick={()=>nav('Sessioni',next.id)}><CalendarDays/>{when(next.t)} · {next.state}<ArrowRight/></button>}
-{page==='Home'&&dashboard}
+{page==='Home'&&<div className="homegrid"><div>{dashboard}</div><div>
+{lastGame&&<section><h3>Ultimo allenamento</h3><button onClick={()=>nav('Sessioni',lastGame.id)}>{when(lastGame.t)} →</button><p>⚡ {s?.members[lastGame.hero]?.name||'Nessun Eroe'} · ★ {s?.members[lastGame.mvp]?.name||'Nessun MVP'}</p></section>}
+{s&&<section><h3>La cena del gruppo</h3><p>Raccolti {money(total('cash'))} · Mancano {money(total('debt'))}</p><button onClick={()=>nav('Ranking')}>Guarda la classifica</button></section>}</div></div>}
+{page==='Gestione'&&s&&!s.final&&<><h3>Da completare</h3>{due.filter(h=>h.state==='Live'||h===next).map(h=><button key={h.id} className="wide line" onClick={()=>nav('Sessioni',h.id)}>{when(h.t)} · {Object.values(h.rows).filter(x=>x.status==='In attesa').length} in attesa</button>)}</>}
 {page==='Gestione'&&manager&&<><button onClick={()=>nav('Cassa')}>Da riscuotere {money(total('debt'))}</button><Admin key={d.version} d={d} act={act}/></>}
 {page==='Sessioni'&&s&&(g?<><button onClick={()=>open('')}>← Calendario</button><h3>{when(g.t)} · {g.state}</h3><p>{g.reason}</p>
 {g.state==='Chiusa'&&<Summary g={g} s={s} list={list}/>}
@@ -95,19 +104,24 @@ return <MotionConfig reducedMotion="user">{(msg||offline||busy)&&<aside role="st
 <select aria-label="Stato" value={filter} onChange={e=>choose(e.target.value)}><option value="">Tutti gli stati</option>{['Prevista','Live','Chiusa','Annullata'].map(x=><option key={x}>{x}</option>)}</select>
 {!games.length&&<p>Calendario vuoto.</p>}{games.filter(h=>!filter||h.state===filter).map(h=><button className="line wide" key={h.id} onClick={()=>open(h.id)}>{when(h.t)}<b>{h.state}</b></button>)}</>)}
 {page==='Cassa'&&s&&<><div className="hero"><small>SALVADANAIO · CONTANTI</small><h2>{money(total('cash'))}</h2><strong>{matured?Math.round(total('cash')/matured*100)+'%':'—'} riscosso</strong></div>
-<h3>Da riscuotere {money(total('debt'))}</h3><p>Multe nette {money(total('rank')+total('food'))} · Maggiorazioni {money(total('extra'))} · Cibo {money(total('food'))}</p>
+<h3>Da riscuotere {money(total('debt'))}</h3>{s.global&&<p>Cash senza dettaglio {money(s.global.amount)} · {s.global.note}</p>}<p>Multe nette {money(total('rank')+total('food'))} · Maggiorazioni {money(total('extra'))} · Cibo {money(total('food'))}</p>
 {list.map(a=><details key={a.uid}><summary><Name m={s.members[a.uid]}/> · Deve {money(a.debt)} · Versato {money(a.cash)}</summary>
-<p>Credito {money(a.credit)} · Maggiorazioni {money(a.extra)} · Cibo {money(a.food)}</p>
+{s.open[a.uid]&&<p>Saldo di apertura al {when(s.open[a.uid].cut)} · Cash {money(s.open[a.uid].cash)} · Debito {money(s.open[a.uid].debt)}</p>}<p>Credito {money(a.credit)} · Maggiorazioni {money(a.extra)} · Cibo {money(a.food)}</p>
 <Ledger a={a} s={s} act={can?act:undefined} d={d}/>
 {can&&a.debt>0&&<Form label="Salda tutto" submit={f=>act({action:'cash',uid:a.uid,data:{amount:Math.round(Number(str(f,'amount').replace(',','.'))*100),t:date(f,'t')||Date.now()}},true)}><Field k="amount" label="Contanti ricevuti (€)" value={(a.debt/100).toFixed(2)}/><DateField label="Data effettiva · vuoto per adesso" k="t" optional/></Form>}
 {s.payments.filter(p=>p.uid===a.uid).map(p=><article key={p.id}>{when(p.t)} · {money(p.amount)} · {d.members.find(m=>m.id===p.by)?.name}<p>Rettificato {money(p.amount+p.changes.reduce((n,x)=>n+x.delta,0))}</p>{can&&<button onClick={()=>{const delta=Number(prompt('Differenza in centesimi con segno'));const reason=prompt('Motivo errore materiale');if(delta&&reason)act({action:'adjust',uid:a.uid,data:{id:p.id,delta},reason},true)}}>Rettifica</button>}</article>)}</details>)}</>}
 {page==='Ranking'&&s&&<><div className="grid2 trophies">{['KING','SHIT'].map((k,i)=><section key={k}>{i?<svg width="48" height="48" viewBox="0 0 48 48"><path fill="currentColor" d="M7 43Q-1 35 9 30Q4 22 15 19Q11 14 21 11L19 3Q36 7 33 18Q44 21 39 30Q50 36 41 43Z"/><path stroke="black" strokeWidth="4" d="M16 28l5 2m6 0 5-2"/></svg>:<Crown size={48}/>}<h2>{k}</h2><p>{i?'Lo sponsor della cena':'Il più virtuoso'}</p>{list.length>1&&list.filter(a=>a.rank===(i?list.at(-1):list[0])?.rank).map(a=><strong key={a.uid}>{s.members[a.uid].name} · {money(a.rank)} </strong>)}</section>)}</div>
-<select aria-label="Classifica" value={metric} onChange={e=>rank(e.target.value)}>{['KING & SHIT',...Object.keys(list[0]?.stats||{})].map(k=><option key={k}>{k}</option>)}</select>
+<p>Pari merito a parità di valore. KING e SHIT sommano le multe nette escluse maggiorazioni e cibo. Fedeltà misura il record di presenze consecutive nel ciclo.</p>
+<details><summary>Statistiche di gruppo</summary>{Object.keys(list[0]?.stats||{}).map(k=><p key={k}>{k} · {k==='Fedeltà'?Math.max(...list.map(a=>a.a.best)):list.reduce((v,a)=>v+a.stats[k as keyof Account['stats']],0)}</p>)}</details>
+<select aria-label="Classifica"  value={metric} onChange={e=>rank(e.target.value)}>{['KING & SHIT',...Object.keys(list[0]?.stats||{})].map(k=><option key={k}>{k}</option>)}</select>
 {sorted.map(a=><details key={a.uid}><summary>#{position(a)} <Name m={s.members[a.uid]}/> · {metric==='KING & SHIT'?money(a.rank):value(a)}</summary><Stats a={a} s={s}/></details>)}</>}
 {page==='Profilo'&&<><Name m={me}/><button onClick={()=>act({action:'prefs',data:null,...{sound:!d.sound,seen:d.seen}})}>Audio {d.sound?'attivo':'spento'}</button><button onClick={()=>act({action:'logout'})}>Esci</button>
 {mine&&s&&<><Stats a={mine} s={s}/><Ledger a={mine} s={s}/></>}</>}
 {page==='Notifiche'&&<>{!notices.length&&<p>Nessuna multa a pagamento.</p>}{notices.map(e=><button className="wide" key={e.id} onClick={()=>{act({action:'prefs',...{sound:d.sound,seen:{...d.seen,[e.id]:e.net}}});nav('Sessioni',e.game)}}>{unread.includes(e)?'Nuova · ':''}{when(e.t)} · {e.label} · {money(e.net)}</button>)}</>}
-{['Home','Profilo','Gestione'].includes(page)&&<details><summary>Regolamento · v{d.r.version}</summary><p>Gli atleti hanno precedenza nel proporre la sfida. Il mister vota solo per sciogliere le parità. Eroe dimezza, MVP azzera. La Vita copre la prima multa positiva alla prossima presenza. Immunità al 12° escluse le sfide.</p>
+{['Home','Profilo','Gestione'].includes(page)&&<details><summary>Regolamento · v{d.r.version}</summary>
+<p>Ritardo oltre {d.r.p.tolleranza} minuti. Avvisa almeno {d.r.p.orePreavviso} ore prima per azzerare la tariffa con il jolly, condiviso con l’assenza e disponibile di nuovo dopo {d.r.p.oreJolly} ore. Il mister paga la tariffa piena.</p>
+<p>Ogni assenza interrompe la serie. Alla quarta e ottava presenza il credito vale solo quel giorno. La prima sessione utile dopo {d.r.p.oreScatto} ore di insoluto aggiunge {money(d.r.p.maggiorazione)} al debito complessivo.</p>
+{Array.from(new Map(games.filter(h=>h.rules.version!==d.r.version).map(h=>[h.rules.version,h.rules])).values()).map(r=><details key={r.version}><summary>Versione {r.version}</summary>{Object.values(r.types).map(k=><p key={k.label}>{k.label} · {money(k.price)}</p>)}{Object.entries(r.p).map(([k,v])=><p key={k}>{k} · {v} {k.startsWith('ore')?'ore':k.includes('Fascia')||k==='tolleranza'?'minuti':'centesimi'}</p>)}</details>)}<p>Gli atleti hanno precedenza nel proporre la sfida. Il mister vota solo per sciogliere le parità. Eroe dimezza, MVP azzera. La Vita copre la prima multa positiva alla prossima presenza. Immunità al 12° escluse le sfide.</p>
 {Object.values(d.r.types).filter(k=>k.active).map(k=><p key={k.label}>{k.label} · {money(k.price)} {k.description}</p>)}{Object.entries(d.r.p).map(([k,v])=><p key={k}>{k} · {k.includes('Fascia')||k==='tolleranza'?v+' min':k.startsWith('ore')?v+' h':money(v)}</p>)}</details>}
 </div></motion.div></main>
 <nav>{tabs.map((x,i)=>{const Icon=icons[i];return <button key={x} className={page===x?'active':''} onClick={()=>nav(x)}><Icon/>{x}</button>})}</nav></>}</fieldset></MotionConfig>}

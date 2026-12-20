@@ -3,7 +3,7 @@ import {z} from 'zod'
 import sharp from 'sharp'
 import {db,hash,verify,derive,issue,type Tx} from '../../server/db'
 import {change,generate,input,roster,save} from '../../server/service'
-import {check,name,type Season,type Rules} from '../../domain'
+import {board,check,name,type Season,type Rules} from '../../domain'
 const json=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{'Cache-Control':'private, no-store'}})
 const fail=(error:string,status=400)=>json({error},status)
 function cookie(res:NextResponse,value:string){
@@ -53,12 +53,12 @@ if(s&&generate(s,r,Date.now())){await save(q,s);await q`update club set version=
 const seasons=await q`select id,data->>'name' as name,closed from seasons order by (data->>'start')::bigint desc`
 const selected=b.season?(await q`select data from seasons where id=${z.uuid().parse(b.season)}`)[0]?.data:s
 const audit=me.admin&&b.audit?await q`select * from journal order by stamp desc limit 500`:[]
-const res=json({me,members,seasons,s:selected,r,version:club.version,sound:session.sound,seen:session.seen,logo:club.logo,audit})
+const res=json({me,members,seasons,s:selected,accounts:selected?board(selected):[],r,version:club.version,sound:session.sound,seen:session.seen,logo:club.logo,audit})
 if(Date.now()-Number(session.issued)>86400000){await q`delete from tokens where hash=${h}`;cookie(res,await issue(q,me.id,false))}
 return res}
 const c=input.parse(b)
 if(!me.admin&&!me.coach)return fail('Vietato',403)
-if((await q`select 1 from journal where request=${c.request} and actor=${me.id}`).length)return json({ok:true})
+const digest=hash(JSON.stringify(c));const [prior]=await q`select changes->>'digest' as digest from journal where request=${c.request} and actor=${me.id}`;if(prior)return prior.digest===digest?json({ok:true}):fail('Chiave già usata per un’altra richiesta',409)
 if(club.version!==c.version)return fail('Dati cambiati. Ricarica e verifica prima di confermare.',409)
 if(c.preview)check(['close','correct','opening','cash','food','adjust','void','global','history','finish'].includes(c.action))
 if(['photo','logo'].includes(c.action)){
@@ -72,7 +72,7 @@ const before=structuredClone(s?.games.find(g=>g.id===c.game)??members.find(m=>m.
 const result=await change(q,me,c,s,r)
 if(c.preview)return json({preview:result.s})
 await q`update club set version=version+1`
-await q`insert into journal(request,actor,action,season,changes) values(${c.request},${me.id},${c.action},${result.s?.id||null},${q.json(JSON.parse(JSON.stringify({before,after:c.data,uid:c.uid,game:c.game,reason:c.reason})))})`
+await q`insert into journal(request,actor,action,season,changes) values(${c.request},${me.id},${c.action},${result.s?.id||null},${q.json(JSON.parse(JSON.stringify({digest,before,after:c.data,uid:c.uid,game:c.game,reason:c.reason})))})`
 return json({ok:true,code:result.code})
 })
 }catch(e){
