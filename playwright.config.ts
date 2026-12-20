@@ -1,2 +1,11 @@
-import {defineConfig} from '@playwright/test'
-export default defineConfig({testMatch:'**/*.spec.ts',workers:1,timeout:60000,use:{baseURL:'http://localhost:3002',viewport:{width:390,height:844},reducedMotion:'reduce'}})
+import { defineConfig } from "@playwright/test";
+export default defineConfig({
+  testMatch: "**/*.spec.ts",
+  workers: 1,
+  timeout: 60000,
+  use: {
+    baseURL: "http://localhost:3003",
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+  },
+});

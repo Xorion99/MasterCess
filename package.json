@@ -1,1 +1,47 @@
-{"name":"mastercess","private":true,"type":"module","scripts":{"dev":"next dev","build":"next build --webpack","start":"next start","typecheck":"tsc --noEmit","lint":"eslint app server tests domain.ts","test":"vitest run tests/domain.test.ts","test:integration":"vitest run tests/db.test.ts","test:e2e":"playwright test","db:migrate":"tsx --env-file=.env server/setup.ts migrate","bootstrap-admin":"tsx --env-file=.env server/setup.ts bootstrap","backup":"tsx --env-file=.env server/backup.ts backup","restore":"tsx --env-file=.env server/backup.ts restore"},"dependencies":{"@fontsource-variable/inter":"^5.3.2","@fontsource/anton":"^5.3.1","@tailwindcss/postcss":"^4.3.5","lucide-react":"^1.94.0","luxon":"^3.7.2","motion":"^15.0.3","next":"^16.5.3","postgres":"^4.3.0","react":"^19.3.1","react-dom":"^19.3.1","sharp":"^0.35.6","tailwindcss":"^4.3.5","zod":"^4.6.7"},"devDependencies":{"@playwright/test":"^1.66.1","@types/luxon":"^3.7.6","@types/node":"^24.19.5","@types/react":"^19.3.4","@types/react-dom":"^19.3.0","eslint":"^9.39.5","eslint-config-next":"^16.5.3","prettier":"^3.10.3","tsx":"^4.23.16","typescript":"^5.9.3","vitest":"^5.1.2"}}
+{
+  "name": "mastercess",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint app server tests domain.ts",
+    "test": "vitest run tests/domain.test.ts",
+    "test:integration": "vitest run tests/db.test.ts",
+    "test:e2e": "playwright test",
+    "db:migrate": "tsx --env-file=.env server/setup.ts migrate",
+    "bootstrap-admin": "tsx --env-file=.env server/setup.ts bootstrap",
+    "backup": "tsx --env-file=.env server/backup.ts backup",
+    "restore": "tsx --env-file=.env server/backup.ts restore"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/anton": "^5.3.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "lucide-react": "^1.94.0",
+    "luxon": "^3.7.2",
+    "motion": "^15.0.3",
+    "next": "^16.5.3",
+    "postgres": "^4.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/luxon": "^3.7.6",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

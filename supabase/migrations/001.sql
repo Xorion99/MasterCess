@@ -62,3 +62,13 @@ alter table obligations enable row level security;
 alter table receipts enable row level security;
 alter table allocations enable row level security;
 revoke all on obligations,receipts,allocations from public;
+do $$
+declare
+  role_name text;
+begin
+  foreach role_name in array array['anon','authenticated'] loop
+    if exists(select from pg_roles where rolname=role_name) then
+      execute format('revoke all on members,tokens,attempts,club,seasons,journal,receipts,obligations,allocations from %I',role_name);
+    end if;
+  end loop;
+end$$;

@@ -16,7 +16,7 @@ L'obiettivo è sperimentare un modo diverso di costruire software, partendo da u
 
 Nonostante il nome e il metodo di sviluppo, le multe si calcolano seriamente.
 
-## 🚽 Funzionalità previste
+## 🚽 Funzionalità
 
 - **Allenamenti:** calendario, presenze, assenze e ritardi.
 - **Motore delle multe:** calcolo automatico di malus, sconti ed esenzioni.
@@ -29,7 +29,7 @@ Nonostante il nome e il metodo di sviluppo, le multe si calcolano seriamente.
 - **Area gestionale:** strumenti dedicati al mister e agli amministratori.
 - **PWA:** esperienza mobile-first, installabile sullo smartphone.
 
-## 💻 Stack tecnologico previsto
+## 💻 Stack tecnologico
 
 | Tecnologia | Ruolo |
 | --- | --- |
@@ -45,22 +45,36 @@ Nonostante il nome e il metodo di sviluppo, le multe si calcolano seriamente.
 
 Dark mode, atmosfera da fumetto supereroistico, ironia e gamification. Un'identità originale costruita su misura per il gruppo Masterball, senza il classico aspetto da template generico.
 
-## 🚧 Stato del progetto
+## Ambiente locale
 
-Mastercess è in fase di progettazione e sviluppo. Le funzionalità indicate descrivono gli obiettivi del prodotto, non un elenco di funzionalità già completate.
+Applicazione privata per un singolo gruppo. Servono Node 24 LTS, npm 11 e PostgreSQL. Il repository usa Next.js App Router, CSS personalizzato e Tailwind, React, TypeScript strict, PostgreSQL tramite postgres.js e Supabase Storage via API REST. Il logo testuale è provvisorio. I caratteri Anton e Inter sono serviti localmente da Fontsource.
 
-La specifica di riferimento è [MASTERCESS_SPEC.md](./MASTERCESS_SPEC.md), che raccoglie regolamento, requisiti, architettura, flussi utente e criteri di accettazione.
+1. Esegui `npm ci` e copia `.env.example` in `.env`. Proteggi il file con permessi 600. Imposta DATABASE_URL su un database nuovo di tua proprietà e APP_ORIGIN su `http://localhost:3000` senza slash finale. Per un server remoto usa la connessione TLS verificata del provider. Gli script caricano .env e rispettano le variabili già esportate.
+2. Esegui `npm run db:migrate` dalla radice con il proprietario dello schema. Crea le tabelle e inizializza solo la configurazione. Il seed sportivo è vuoto.
+3. Esegui `npm run bootstrap-admin -- "Nome proprietario"` in un terminale privato. Il comando funziona solo prima del primo membro. Conserva il codice fuori dai log e attiva l’account entro 48 ore. Non lasciare scadere il primo invito senza aver creato un secondo amministratore attivo.
+4. Avvia `npm run dev` e apri l’origine configurata. Scegli Primo accesso, inserisci il codice e conferma un PIN di 4–8 cifre. Crea la stagione da Gestione, imposta l’ingresso effettivo dei membri prima della ricostruzione e crea il mister con il privilegio corrispondente. Consegna gli inviti singolarmente.
+5. Le foto richiedono un progetto Supabase e un bucket **privato** chiamato `club`. Imposta SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY esclusivamente lato server. Consenti solo WebP nel bucket e nessuna policy pubblica. Il server accetta JPEG, PNG e WebP entro 4.000.000 byte, decodifica e ricodifica in WebP. Usa esclusivamente immagini autorizzate.
 
-Le istruzioni di installazione, configurazione e deploy saranno aggiornate man mano che l'implementazione sarà disponibile.
+Per il flusso di campo e le regole contabili consulta [le note operative](docs/rules.md). Per pubblicare consulta [rilascio e verifiche](docs/deployment.md). Per recuperare i dati consulta [backup e ripristino](docs/backups.md).
 
-## 🏖️ La missione
+## Verifiche
 
-Giocare. Ridere. Pagare.
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npx playwright install chromium
+```
 
-**We play. We fail. We pay.**
+Per integrazione e browser usa una copia di lavoro isolata. I test end-to-end **svuotano le tabelle di prova**. Non collegarli a dati reali. Usa un PostgreSQL locale in ascolto su 127.0.0.1 porta 55439, un utente di test con CREATEDB e una URL di forma `postgres://UTENTE:PASSWORD@127.0.0.1:55439/mastercess_test`. Configura APP_ORIGIN su `http://localhost:3003` nel .env di test. Non usare Storage reale. Il primo comando richiede un nome di database ancora libero.
 
----
+```sh
+node --env-file=.env tests/local.mjs
+npm run build
+npm start -- -H 127.0.0.1 -p 3003
+```
 
-Vibecoded with Codex, powered by beach volleyball, funded by questionable performances.
+In una seconda shell, con le stesse variabili esportate, esegui `npm run test:integration` e poi `npm run test:e2e`. In Bash puoi caricare un .env locale fidato e compatibile con la shell con `set -a`, `source .env`, `set +a`. Le fixture risiedono soltanto nei test. Il secondo scenario Playwright usa l’amministratore creato dal primo.
 
-*Progetto privato dedicato al gruppo Masterball.*
+Il server serializza le modifiche con un lock sul gruppo e confronta la versione della lettura. Un conflitto restituisce 409 e richiede una nuova lettura. Salva la bozza prima di cambiare schermata. Non sono previste scritture offline.
