@@ -157,7 +157,11 @@ export type Game = Draft & {
   closed?: number;
   reason?: string;
 };
+const historicCount = z.int().min(0).max(10000).optional();
 export const opening = z.object({
+  mvpCount: historicCount,
+  heroCount: historicCount,
+  clownCount: historicCount,
   cash: cents,
   debt: cents,
   rank: cents,
@@ -566,9 +570,9 @@ export function account(s: Season, uid: string) {
   const games = s.games.filter((g) => results[g.id]),
     count = (fn: (g: Game) => boolean) => games.filter(fn).length;
   const stats = {
-    MVP: count((g) => g.mvp === uid),
-    Eroe: count((g) => g.hero === uid),
-    Pagliaccio: count((g) => !!g.rows[uid].clown),
+    MVP: (o?.mvpCount ?? 0) + count((g) => g.mvp === uid),
+    Eroe: (o?.heroCount ?? 0) + count((g) => g.hero === uid),
+    Pagliaccio: (o?.clownCount ?? 0) + count((g) => !!g.rows[uid].clown),
     Ritardi: count((g) => !!g.rows[uid].arrival),
     Fedeltà: a.best,
     Multe: entries.filter((e) => !["EXTRA", "OPEN"].includes(e.code)).length,

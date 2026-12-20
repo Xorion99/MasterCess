@@ -196,9 +196,16 @@ export function Admin({ d, act }: { d: Data; act: Act }) {
                       uid: str(f, "uid"),
                       data: {
                         ...Object.fromEntries(
-                          ["cash", "debt", "rank", "extra", "streak"].map(
-                            (k) => [k, num(f, k)],
-                          ),
+                          [
+                            "cash",
+                            "debt",
+                            "rank",
+                            "extra",
+                            "streak",
+                            "mvpCount",
+                            "heroCount",
+                            "clownCount",
+                          ].map((k) => [k, num(f, k)]),
                         ),
                         at: date(f, "at"),
                         cut: date(f, "cut"),
@@ -221,7 +228,16 @@ export function Admin({ d, act }: { d: Data; act: Act }) {
                       </option>
                     ))}
                 </select>
-                {["cash", "debt", "rank", "extra", "streak"].map((k, i) => (
+                {[
+                  "cash",
+                  "debt",
+                  "rank",
+                  "extra",
+                  "streak",
+                  "mvpCount",
+                  "heroCount",
+                  "clownCount",
+                ].map((k, i) => (
                   <Field
                     key={k}
                     k={k}
@@ -232,6 +248,9 @@ export function Admin({ d, act }: { d: Data; act: Act }) {
                         "Multe valide per ranking",
                         "Maggiorazioni",
                         "Serie",
+                        "MVP storici",
+                        "Eroe storici",
+                        "Pagliaccio storici senza verdetto",
                       ][i]
                     }
                     type="number"

@@ -270,3 +270,40 @@ test("Avviso di ritardo non sconta una successiva assenza", () => {
   expect(net(r)).toEqual([300]);
   expect(r.a.last).toBe(0);
 });
+test("Riconoscimenti storici cumulativi senza bonus, assenze o multe aggiuntive", () => {
+  const s = season();
+  s.open.u = {
+    cash: 250,
+    debt: 0,
+    rank: 250,
+    extra: 0,
+    at: t - 1,
+    cut: t - 1,
+    streak: 0,
+    mvp: false,
+    hero: false,
+    life: false,
+    mvpCount: 3,
+    heroCount: 1,
+    clownCount: 1,
+  };
+  s.games = s.games.slice(0, 1);
+  s.games[0].mvp = "u";
+  const a = account(s, "u");
+  expect(a.stats).toMatchObject({
+    MVP: 4,
+    Eroe: 1,
+    Pagliaccio: 1,
+    Presenze: 1,
+    Multe: 1,
+  });
+  expect(a).toMatchObject({ total: 1, cash: 250, debt: 300, rank: 550 });
+  expect(a.results["0"].active).toEqual([]);
+  s.games = [];
+  expect(account(s, "u")).toMatchObject({
+    total: 0,
+    debt: 0,
+    a: { mvp: false, hero: false, life: false },
+    stats: { MVP: 3, Eroe: 1, Pagliaccio: 1 },
+  });
+});

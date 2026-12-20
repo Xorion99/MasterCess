@@ -208,6 +208,7 @@ export function Ledger({
   );
 }
 export function Stats({ a, s }: { a: Account; s: Season }) {
+  const opening = s.open[a.uid];
   const results = Object.values(a.results),
     entries = a.entries.filter((e) => !["OPEN", "EXTRA"].includes(e.code));
   return (
@@ -224,6 +225,14 @@ export function Stats({ a, s }: { a: Account; s: Season }) {
         {a.total ? Math.round((a.stats.Presenze * 100) / a.total) + "%" : "—"}
       </p>
       <p>
+        {opening &&
+        (opening.mvpCount || opening.heroCount || opening.clownCount) ? (
+          <span className="block">
+            Inclusi nello storico iniziale · MVP {opening.mvpCount ?? 0} · Eroe{" "}
+            {opening.heroCount ?? 0} · Pagliaccio senza verdetto{" "}
+            {opening.clownCount ?? 0}
+          </span>
+        ) : null}
         {["Vita", "Multa", "Pareggio"]
           .map(
             (x) =>
