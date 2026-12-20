@@ -1,3 +1,4 @@
+import { Progress } from "./streaks";
 import { useState } from "react";
 import {
   assess,
@@ -15,11 +16,13 @@ export function Live({
   d,
   act,
   list,
+  simulation = false,
 }: {
   g: Game;
   d: Data;
   act: Act;
   list: Account[];
+  simulation?: boolean;
 }) {
   const s = d.s!,
     closed = g.state === "Chiusa",
@@ -164,6 +167,11 @@ export function Live({
       <div className="split">
         <section>
           <h3>Convocati</h3>
+          {!closed && (
+            <p>
+              Serie confermata → provvisoria. Il mister è escluso dalla fedeltà.
+            </p>
+          )}
           {ids.map((u) => (
             <button
               key={u}
@@ -174,6 +182,18 @@ export function Live({
               <small>
                 {live ? rows[u].status : rows[u].poll} · {rows[u].events.length}
               </small>
+              {!closed &&
+                !g.coach[u] &&
+                list
+                  .filter((a) => a.uid === u)
+                  .map((a) => (
+                    <Progress
+                      key={u}
+                      a={a}
+                      rules={g.rules}
+                      row={live ? rows[u] : undefined}
+                    />
+                  ))}
             </button>
           ))}
         </section>
@@ -405,12 +425,12 @@ export function Live({
         </>
       )}
       <div className="row stickybar">
-        {!closed && !g.history && (
+        {!simulation && !closed && !g.history && (
           <button onClick={() => submit(false)}>Salva bozza</button>
         )}
         {live && (
           <button className="primary" onClick={() => submit(true)}>
-            Anteprima {closed ? "correzione" : "chiusura"}
+            Anteprima {simulation ? "test" : closed ? "correzione" : "chiusura"}
           </button>
         )}
       </div>

@@ -4,7 +4,9 @@ export default defineConfig({
   workers: 1,
   timeout: 60000,
   use: {
-    baseURL: "http://localhost:3003",
+    baseURL: /^http:\/\/localhost:\d+$/.test(process.env.APP_ORIGIN || "")
+      ? process.env.APP_ORIGIN
+      : "http://localhost:3003",
     viewport: { width: 390, height: 844 },
     reducedMotion: "reduce",
   },

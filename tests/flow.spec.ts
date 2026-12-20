@@ -4,13 +4,16 @@ import { dt } from "../app/ui";
 test("Accesso, sessione, pagamento, ranking e nuovo login", async ({
   page,
   request,
+  baseURL,
 }) => {
   expect(process.env.DATABASE_URL).toMatch(
     /^postgres:\/\/[^/]*@127\.0\.0\.1:55439\/mastercess_test[0-9]*$/,
   );
   const api = async (action: string, data = {}) =>
     request.post("/api", {
-      headers: { Origin: "http://localhost:3003" },
+      headers: {
+        Origin: baseURL!,
+      },
       data: { action, ...data },
     });
   expect((await api("read")).status()).toBe(401);
@@ -68,6 +71,40 @@ test("Accesso, sessione, pagamento, ranking e nuovo login", async ({
     await ok();
   }
   await click("Sessioni");
+  const writes: string[] = [];
+  page.on("request", (req) => {
+    if (req.method() === "POST") writes.push(req.url());
+  });
+  await page.getByText("Serie presenze · squadra").click();
+  await expect(page.locator(".streaks")).toContainText("0/12");
+  await click("Sessione test");
+  for (let day = 1; day <= 12; day++) {
+    await click("Tutti presenti");
+    await expect(page.locator(".progress")).toContainText("→ " + day + "/12");
+    await page.getByRole("button", { name: /Il Fenomeno/ }).click();
+    if (day === 1) {
+      await page.getByLabel("★ MVP").selectOption({ label: name });
+      await page.getByLabel("⚡ Eroe").selectOption({ label: name });
+    }
+    if ([4, 8, 12].includes(day))
+      await expect(page.locator(".progress")).toContainText(
+        day === 12 ? "Immunità oggi" : "oggi",
+      );
+    await click("Anteprima test");
+    await click("Concludi test");
+    await expect(button("Scarica PNG")).toBeVisible();
+    if (day === 1) {
+      const download = page.waitForEvent("download");
+      await click("Scarica PNG");
+      await (await download).saveAs("/tmp/mc-sim.png");
+    }
+    if (day < 12) await click("Simula il giorno successivo");
+  }
+  await click("Esci dal test");
+  expect(writes).toEqual([]);
+  await page.getByText("Serie presenze · squadra").click();
+  await expect(page.locator(".streaks")).toContainText("0/12");
+  expect(await db`select * from obligations`).toHaveLength(0);
   await page.getByText("+ Allenamento", { exact: true }).click();
   await fill("t", dt(now - 60000));
   await click("Programma →");
@@ -90,6 +127,7 @@ test("Accesso, sessione, pagamento, ranking e nuovo login", async ({
   await click("Anteprima chiusura");
   await click("Conferma operazione");
   await ok();
+  await expect(button("Scarica PNG")).toBeVisible();
   await page.reload();
   await page.getByRole("navigation").getByText("Cassa").click();
   await page.locator("summary").filter({ hasText: name }).click();
@@ -122,16 +160,15 @@ test("Accesso, sessione, pagamento, ranking e nuovo login", async ({
     (await db`select sum(amount)::int as paid from allocations`)[0].paid,
   ).toBe(150);
 });
-test("Permessi, conflitti, revoca e rate limit", async ({ playwright }) => {
+test("Permessi, conflitti, revoca e rate limit", async ({ playwright, baseURL }) => {
   expect(process.env.DATABASE_URL).toMatch(
     /@127\.0\.0\.1:55439\/mastercess_test[0-9]*$/,
   );
-  const baseURL = "http://localhost:3003",
-    ctx = () =>
-      playwright.request.newContext({
-        baseURL,
-        extraHTTPHeaders: { Origin: baseURL },
-      });
+  const ctx = () =>
+    playwright.request.newContext({
+      baseURL,
+      extraHTTPHeaders: { Origin: baseURL! },
+    });
   const admin = await ctx(),
     athlete = await ctx(),
     coach = await ctx();

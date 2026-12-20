@@ -32,6 +32,9 @@ import {
   type Data,
   type Act,
 } from "./ui";
+import { Practice } from "./practice";
+import { Streaks } from "./streaks";
+import { Recap } from "./recap";
 import { Live } from "./live";
 import { Admin } from "./admin";
 const tabs = ["Home", "Sessioni", "Cassa", "Ranking", "Profilo"],
@@ -603,6 +606,22 @@ export default function App() {
                       </div>
                     </div>
                   )}
+                  {can &&
+                    s &&
+                    (page === "Gestione" || (page === "Sessioni" && !g)) && (
+                      <>
+                        <button
+                          className="primary"
+                          onClick={() => nav("Sessione test")}
+                        >
+                          Sessione test
+                        </button>
+                        <Streaks d={d} />
+                      </>
+                    )}
+                  {page === "Sessione test" && can && s && (
+                    <Practice d={d} exit={() => nav("Sessioni")} />
+                  )}
                   {page === "Gestione" && s && !s.final && (
                     <>
                       <h3>Da completare</h3>
@@ -643,7 +662,10 @@ export default function App() {
                         </h3>
                         <p>{g.reason}</p>
                         {g.state === "Chiusa" && (
-                          <Summary g={g} s={s} list={list} />
+                          <>
+                            {manager && <Recap g={g} s={s} list={list} />}
+                            <Summary g={g} s={s} list={list} />
+                          </>
                         )}
                         {can && g.state !== "Annullata" && (
                           <>

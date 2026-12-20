@@ -597,3 +597,64 @@ aside button {
     transform: translateX(-50%) rotate(-7deg);
   }
 }
+.progress {
+  display: grid;
+  gap: 7px;
+  flex: 1 0 100%;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 550;
+}
+button:has(.progress) {
+  flex-wrap: wrap;
+}
+.segments {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+}
+.segments i {
+  background: #465567;
+  height: 9px;
+  transform: skew(-12deg);
+}
+.segments .done {
+  background: var(--gold);
+}
+.on .segments .done {
+  background: var(--ink);
+}
+.segments .pending {
+  background: #45cc92;
+}
+.segments i:nth-child(4n) {
+  border-right: 3px solid currentColor;
+}
+.practice {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  color: var(--ink);
+  background: var(--gold);
+  gap: 8px;
+}
+.practice button {
+  color: white;
+}
+.streaks article {
+  display: grid;
+  gap: 10px;
+}
+.streaks article small {
+  color: var(--muted);
+}
+.recap {
+  width: 100%;
+  max-width: 480px;
+  display: block;
+  margin: 12px auto;
+}
