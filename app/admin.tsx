@@ -1,8 +1,10 @@
 import {useState} from 'react'
 import {Form,Field,DateField,date,str,num,Name,type Act,type Data} from './ui'
-import {money,when,type Member} from '../domain'
+import {Live} from './live'
+import {stamp,blank,money,when,type Game,type Member} from '../domain'
 export function Admin({d,act}:{d:Data,act:Act}){
 const {s,me,r,members}=d,[filter,set]=useState(''),[rule,edit]=useState(r)
+const [historical,setHistorical]=useState<Game>(),[paid,setPaid]=useState<Record<string,number>>({})
 function upload(uid?:string){return <label>{uid?'Foto':'Logo ufficiale'}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];if(file)act({action:uid?'photo':'logo',uid,file})}}/></label>}
 function member(m?:Member){return <Form label={m?'Aggiorna':'Genera invito'} submit={f=>act({action:m?'edit':'create',uid:m?.id,data:{name:str(f,'name'),coach:f.has('coach'),admin:f.has('admin'),active:f.has('active'),since:date(f,'since')||undefined}})}>
 <Field label="Nome" k="name" value={m?.name}/>{me.admin&&<><DateField label="Ingresso nel gruppo" k="since" t={m?.since} optional={!m}/>
@@ -22,7 +24,15 @@ return <>
 <DateField k="at" label="Origine debito o credito"/><DateField k="cut" label="Dati fino al"/><DateField k="last" label="Ultimo jolly" optional/>
 {['hero','mvp','life'].map((k,i)=><label key={k}><input name={k} type="checkbox"/>{['Eroe','MVP','Vita'][i]}</label>)}</Form>
 <Form label="Anteprima cassa globale" submit={f=>act({action:'global',data:num(f,'cash'),reason:str(f,'reason')},true)}><Field k="cash" label="Cash senza dettaglio (centesimi)" type="number"/><Field k="reason" label="Motivazione"/></Form>
-<Form label="Anteprima allenamento storico" submit={f=>act({action:'history',data:date(f,'t')},true)}><DateField k="t" label="Data · completa poi in Sessioni"/></Form></details>}
+<Form label="Ricostruisci allenamento" submit={f=>{
+const t=date(f,'t'),eligible=Object.values(s.members).filter(m=>m.active&&m.since<=t)
+setPaid({})
+setHistorical({id:crypto.randomUUID(),state:'Live',history:true,t,rules:r,hero:'',mvp:'',coach:Object.fromEntries(eligible.map(m=>[m.id,m.coach])),rows:Object.fromEntries(eligible.map(m=>[m.id,blank()]))})}}>
+<DateField k="t" label="Data storica"/></Form>
+{historical&&<div key={historical.id}><h3>{when(historical.t)}</h3>
+<p>Per ciascun saldo integrale ricevuto indica la data. Lascia vuoti gli altri campi.</p>
+{Object.keys(historical.rows).map(uid=><label key={uid}>Incasso · {s.members[uid].name}<input type="datetime-local" onChange={e=>{const next={...paid};if(e.target.value)next[uid]=stamp(e.target.value);else delete next[uid];setPaid(next)}}/></label>)}
+<Live g={historical} list={d.accounts} d={d} act={cmd=>act({action:'reconstruct',data:{t:historical.t,session:cmd.data,paid}},true)}/></div>}</details>}
 <details><summary>Calendario e regole · v{r.version}</summary>
 <label>Ora di Roma<input type="time" value={rule.clock} onChange={e=>edit({...rule,clock:e.target.value})}/></label>
 <div className="row">{['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map((x,i)=><button key={x} className={rule.days.includes(i+1)?'on':''} onClick={()=>edit({...rule,days:rule.days.includes(i+1)?rule.days.filter(n=>n!==i+1):[...rule.days,i+1]})}>{x}</button>)}</div>

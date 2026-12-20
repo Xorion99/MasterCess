@@ -60,7 +60,7 @@ const c=input.parse(b)
 if(!me.admin&&!me.coach)return fail('Vietato',403)
 const digest=hash(JSON.stringify(c));const [prior]=await q`select changes->>'digest' as digest from journal where request=${c.request} and actor=${me.id}`;if(prior)return prior.digest===digest?json({ok:true}):fail('Chiave già usata per un’altra richiesta',409)
 if(club.version!==c.version)return fail('Dati cambiati. Ricarica e verifica prima di confermare.',409)
-if(c.preview)check(['close','correct','opening','cash','food','adjust','void','global','history','finish'].includes(c.action))
+if(c.preview)check(['reconstruct','close','correct','opening','cash','food','adjust','void','global','history','finish'].includes(c.action))
 if(['photo','logo'].includes(c.action)){
 const file=form?.get('file')
 check(file instanceof File&&file.size<=4000000&&['image/png','image/jpeg','image/webp'].includes(file.type)&&(c.action!=='logo'||me.admin))

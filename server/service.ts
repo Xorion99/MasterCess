@@ -56,13 +56,27 @@ for(const g of s.games)if(g.state==='Prevista')g.rules=a;generate(s,a,now)}
 }else if(k==='season'){
 check(!s,'Stagione già aperta')
 const a=z.object({name,start:t,end:t}).parse(d)
-check(a.start<a.end)
+check(a.start<a.end,'Intervallo stagione non valido')
 s={...a,id:request,members:Object.fromEntries(members.filter(m=>m.active).map(m=>[m.id,m])),open:{},games:[],payments:[],voids:{},food:{}}
 generate(s,r,now)
 }else{
 check(s&&c.season===s.id,'Stagione non disponibile')
 const g=s.games.find(g=>g.id===game)
-if(k==='schedule'||k==='history'){
+if(k==='reconstruct'){
+const x=z.object({t,session:draft,paid:z.record(id,t)}).parse(d)
+check(x.t<=now,'Data futura')
+schedule(s,r,x.t,true)
+const h=s.games.at(-1)!
+check(!s.games.some(y=>y.t<x.t&&['Live','Prevista'].includes(y.state)),'Completa prima le sessioni precedenti')
+check(Object.keys(h.rows).length&&Object.keys(h.rows).sort().join()===Object.keys(x.session.rows).sort().join(),'Convocati cambiati')
+check((!x.session.hero||h.rows[x.session.hero])&&(!x.session.mvp||h.rows[x.session.mvp]))
+Object.assign(h,x.session,{id:request,state:'Chiusa',closed:now})
+for(const [u,received] of Object.entries(x.paid)){
+check(h.rows[u]&&received>=x.t&&received<=now,'Data incasso fuori periodo')
+const amount=account(s,u).debt
+check(amount>0,'Nessun debito da saldare')
+s.payments.push({id:randomUUID(),uid:u,t:received,amount,changes:[],by:me.id})}
+}else if(k==='schedule'||k==='history'){
 const time=t.parse(d);check(time>=now||me.admin||time>=now-86400000,'Vietato')
 check(k!=='history'||time<=now)
 schedule(s,r,time,k==='history')
@@ -103,6 +117,7 @@ else {check(e.code==='EXTRA'&&!e.void&&reason,'Motiva l’annullamento');s.voids
 }
 }else{
 check(g&&g.state!=='Annullata','Sessione non disponibile')
+if(g.history)check(me.admin,'Vietato')
 if(k==='move'){
 const time=t.parse(d);check(g.state==='Prevista'&&time>=s.start&&time<=s.end&&!s.games.some(h=>h!==g&&(h.t===time||h.state==='Chiusa'&&h.t>=time)))
 g.t=time;g.manual=true;sync(g,s)
@@ -126,7 +141,7 @@ for(const m of await roster(q))if(m.active||s.members[m.id])s.members[m.id]=m
 for(const g of s.games)if(g.state==='Prevista'&&g.t>now)sync(g,s)}
 for(const g of s.games)if(g.state!=='Annullata')for(const u in g.rows)check(g.t>(s.open[u]?.cut||0),'Sovrapposizione con saldi iniziali')
 board(s)
-if(!c.preview){await save(q,s);if(["close","correct","cash","adjust","opening","food","void","finish"].includes(k))await project(q,s)}}
+if(!c.preview){await save(q,s);if(["reconstruct","close","correct","cash","adjust","opening","food","void","finish"].includes(k))await project(q,s)}}
 return {code,s}}
 const hourLimit=3600000
 

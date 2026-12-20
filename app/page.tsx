@@ -55,7 +55,7 @@ show(undefined);if(result.code)invite(result.code)
 if(cmd.action==='logout'){set(undefined);invite('');nav('Home');return}
 if(cmd.action==='close')sound()
 await read(cmd.action==='finish'?s?.id:undefined,page==='Gestione')
-if(cmd.action==='history'||cmd.action==='schedule')nav('Sessioni')
+if(cmd.action==='history'||cmd.action==='reconstruct'||cmd.action==='schedule')nav('Sessioni')
 say('Operazione completata')})
 const total=(k:'cash'|'debt'|'rank'|'food'|'extra')=>list.reduce((v,a)=>v+a[k],0)+(k==='cash'?s?.global?.amount||0:0)
 const matured=total('rank')+total('extra')
@@ -83,7 +83,7 @@ return <MotionConfig reducedMotion="user">{(msg||offline||busy)&&<aside role="st
 {preview.cmd.action==='history'&&<p>Ricostruzione del {when(Number(preview.cmd.data))}</p>}
 {preview.s.final&&<p>KING {preview.s.members[preview.s.final.king]?.name||'—'} · SHIT {preview.s.members[preview.s.final.shit]?.name||'—'} · {preview.s.final.dinner}</p>}
 
-{preview.s.games.filter(h=>h.id===preview.cmd.game).map(h=><Summary key={h.id} s={preview.s} g={h} list={board(preview.s)}/>)}
+{preview.s.games.filter(h=>h.id===preview.cmd.game||preview.cmd.action==='reconstruct'&&!games.some(x=>x.id===h.id)).map(h=><Summary key={h.id} s={preview.s} g={h} list={board(preview.s)}/>)}
 {board(preview.s).map(a=><article key={a.uid}><Name m={preview.s.members[a.uid]}/><p>Debito {money(list.find(x=>x.uid===a.uid)?.debt||0)} → {money(a.debt)} · Cash {money(a.cash)} · Credito {money(a.credit)} · Ranking {money(a.rank)} · Maggiorazioni {money(a.extra)} · Serie {a.a.streak} · Jolly {a.a.next?when(a.a.next):"disponibile"}</p></article>)}
 <button onClick={()=>show(undefined)}>Indietro</button><button className="primary" onClick={()=>act(preview.cmd)}>Conferma operazione</button></>}<div hidden={!!preview}>
 {!s&&<p>Nessuna stagione aperta. {me.admin&&page!=='Gestione'&&<button onClick={()=>nav('Gestione')}>Crea stagione</button>}</p>}
