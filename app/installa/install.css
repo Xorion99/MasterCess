@@ -1,0 +1,72 @@
+.installer {
+  width: min(90%, 460px);
+  margin: auto;
+  text-align: center;
+  padding: clamp(12px, 3vh, 36px) 0 36px;
+}
+.installer img {
+  width: min(100%, 36svh);
+  height: auto;
+  margin: auto;
+}
+.installer h1 {
+  font-size: clamp(28px, 8.5vw, 43px);
+  margin: 16px 0 22px;
+}
+.installer .primary {
+  width: 100%;
+  margin-bottom: 14px;
+  font-size: 26px;
+}
+.phones {
+  display: flex;
+  gap: 6px;
+}
+.phones button {
+  flex: 1;
+}
+.phones [aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--ink);
+  border-color: var(--gold);
+}
+.installer ol {
+  counter-reset: step;
+  text-align: left;
+  margin-top: 12px;
+}
+.installer li {
+  counter-increment: step;
+  position: relative;
+  padding: 14px 0 14px 44px;
+  border-bottom: 1px solid var(--line);
+}
+.installer li:before {
+  content: counter(step, decimal-leading-zero);
+  position: absolute;
+  left: 4px;
+  top: 10px;
+  font: 24px Anton;
+  color: var(--gold);
+  transform: skew(-6deg);
+}
+.installer svg {
+  display: inline;
+  vertical-align: middle;
+}
+.installer p {
+  font-size: 14px;
+  margin: 16px 0 10px;
+}
+.installer [role="status"] {
+  color: var(--gold);
+  user-select: all;
+}
+.installer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  color: var(--gold);
+  font-weight: 700;
+}
