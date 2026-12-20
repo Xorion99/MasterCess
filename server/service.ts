@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto'
 import {issue,type Tx} from './db'
 import {account,board,blank,calendar,check,draft,local,name,opening,rules,settlement,type Game,type Member,type Season,type Rules} from '../domain'
 const id=z.uuid(),t=z.int().positive().max(4102444800000),amount=z.int().positive().max(1000000000)
-export const input=z.object({action:z.string().max(30),request:id,version:z.int(),uid:id.optional(),game:id.optional(),season:id.optional(),data:z.unknown(),reason:z.string().trim().max(500).optional(),preview:z.boolean().optional()})
+export const input=z.object({action:z.string().max(30),request:id,version:z.int(),uid:id.optional(),game:id.optional(),season:id.optional(),data:z.unknown().optional(),reason:z.string().trim().max(500).optional(),preview:z.boolean().optional()})
 type Command=z.infer<typeof input>
 export async function roster(q:Tx){
 return await q<Member[]>`select id,name,active,coach,admin,photo,(extract(epoch from since)*1000)::float8 as since from members order by name`}

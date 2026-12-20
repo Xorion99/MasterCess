@@ -33,7 +33,7 @@ small,.tag,.mast,footer{font:bold 12px/1.4 'Inter Variable',sans-serif;letter-sp
 .poster .brand{position:absolute;top:12%;left:7%;font-size:min(11.9vw,16vh);transform:rotate(-6deg) skew(-9deg);color:var(--paper);-webkit-text-stroke:.035em var(--ink);paint-order:stroke fill;text-shadow:.045em .055em var(--ink)}
 .poster .brand i{color:var(--red)}
 .poster img{position:absolute;width:95%;height:68%;object-fit:contain;top:21%;left:-4%;transform:rotate(-4deg)}
-.slogan{position:absolute;left:8%;bottom:8%;transform:rotate(-5deg) skew(-6deg);font-size:min(4vw,6vh);color:var(--paper);background:var(--ink);padding:8px 16px}
+.slogan{position:absolute;left:8%;bottom:11%;transform:rotate(-5deg) skew(-6deg);font-size:min(4vw,6vh);color:var(--paper);background:var(--ink);padding:8px 16px}
 .slogan em{position:absolute;left:20%;top:90%;background:var(--red);padding:4px 12px;white-space:nowrap;color:var(--ink);font-style:normal}
 .login{align-self:center;justify-self:center;width:min(78%,390px);margin-right:9%}
 .tag{display:flex;align-items:center;gap:8px;color:var(--gold)}
@@ -78,8 +78,8 @@ aside button{color:white;margin-left:10px}
 @media(max-width:760px){
 .cover{display:block}
 .poster{height:clamp(205px,34svh,350px);clip-path:polygon(0 0,100% 0,100% 91%,0 100%)}
-.poster .brand{top:26%;font-size:14vw;left:5%}
-.poster img{width:56%;height:94%;left:49%;top:8%}
+.poster .brand{top:26%;font-size:13vw;left:5%}
+.poster img{width:53%;height:90%;left:53%;top:14%}
 .mast{left:5%;top:10%;font-size:10px}
 .slogan{bottom:24%;font-size:clamp(18px,4.7vw,29px);left:5%;padding:4px 9px}
 .login{width:88%;margin:15px auto 0;padding-bottom:25px}

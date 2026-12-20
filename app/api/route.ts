@@ -72,7 +72,7 @@ const before=structuredClone(s?.games.find(g=>g.id===c.game)??members.find(m=>m.
 const result=await change(q,me,c,s,r)
 if(c.preview)return json({preview:result.s})
 await q`update club set version=version+1`
-await q`insert into journal(request,actor,action,season,changes) values(${c.request},${me.id},${c.action},${result.s?.id||null},${JSON.stringify({before,after:c.data,uid:c.uid,game:c.game,reason:c.reason})}::jsonb)`
+await q`insert into journal(request,actor,action,season,changes) values(${c.request},${me.id},${c.action},${result.s?.id||null},${q.json(JSON.parse(JSON.stringify({before,after:c.data,uid:c.uid,game:c.game,reason:c.reason})))})`
 return json({ok:true,code:result.code})
 })
 }catch(e){
