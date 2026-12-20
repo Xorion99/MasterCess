@@ -29,7 +29,9 @@ async function storage(id: string, base64?: string) {
     process.env.SUPABASE_URL + "/storage/v1/object/club/" + id,
     {
       headers: {
-        Authorization: "Bearer " + secret,
+        ...(secret.startsWith("sb_secret_")
+          ? {}
+          : { Authorization: "Bearer " + secret }),
         apikey: secret,
         "Content-Type": "image/webp",
       },

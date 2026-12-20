@@ -68,7 +68,9 @@ async function storage(path: string, body?: ArrayBuffer) {
       method: body ? "POST" : "GET",
       headers: {
         apikey: key,
-        Authorization: "Bearer " + key,
+        ...(key.startsWith("sb_secret_")
+          ? {}
+          : { Authorization: "Bearer " + key }),
         "Content-Type": "image/webp",
       },
       body,

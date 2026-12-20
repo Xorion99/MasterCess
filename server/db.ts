@@ -1,6 +1,11 @@
+import { supabaseCA } from "./supabase-ca";
 import postgres from "postgres";
 import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
 export const db = postgres(process.env.DATABASE_URL!, {
+  ...(process.env.DATABASE_URL &&
+  new URL(process.env.DATABASE_URL).hostname.endsWith(".pooler.supabase.com")
+    ? { ssl: { ca: supabaseCA, rejectUnauthorized: true } }
+    : {}),
   prepare: false,
   max: 4,
   idle_timeout: 10,
