@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import {
+  ChartNoAxesColumn,
   House,
   CalendarDays,
   PiggyBank,
@@ -17,7 +18,14 @@ import {
   Zap,
 } from "lucide-react";
 import { motion, MotionConfig } from "motion/react";
-import { board, money, when, type Season, type Account } from "../domain";
+import {
+  loyaltyNotices,
+  board,
+  money,
+  when,
+  type Season,
+  type Account,
+} from "../domain";
 import {
   Form,
   Field,
@@ -33,12 +41,19 @@ import {
   type Act,
 } from "./ui";
 import { Practice } from "./practice";
-import { Streaks } from "./streaks";
+import { PlayerStats } from "./streaks";
 import { Recap } from "./recap";
 import { Live } from "./live";
 import { Admin } from "./admin";
-const tabs = ["Home", "Sessioni", "Cassa", "Ranking", "Profilo"],
-  icons = [House, CalendarDays, PiggyBank, Trophy, UserRound];
+const tabs = ["Home", "Sessioni", "Cassa", "Ranking", "Stats", "Profilo"],
+  icons = [
+    House,
+    CalendarDays,
+    PiggyBank,
+    Trophy,
+    ChartNoAxesColumn,
+    UserRound,
+  ];
 function parseMoney(v: string) {
   if (!/^\d{1,8}([.,]\d{1,2})?$/.test(v)) return 0;
   const [whole, part = ""] = v.split(/[.,]/);
@@ -229,6 +244,44 @@ export default function App() {
     me = d?.me,
     manager = me?.admin || me?.coach,
     can = manager && !s?.final;
+  const viewer = me?.id,
+    archived = !!s?.final;
+  useEffect(() => {
+    if (
+      !viewer ||
+      !["Home", "Stats", "Ranking", "Notifiche", "Profilo"].includes(page) ||
+      archived
+    )
+      return;
+    let cancelled = false;
+    const refresh = async () => {
+      if (document.hidden || !navigator.onLine || lock.current) return;
+      try {
+        const fresh: Data = await api({ action: "read" });
+        if (!cancelled && !lock.current)
+          set((old) =>
+            old && old.me.id === fresh.me.id && old.version <= fresh.version
+              ? fresh
+              : old,
+          );
+      } catch (e) {
+        if (
+          !cancelled &&
+          e instanceof Error &&
+          "status" in e &&
+          e.status === 401
+        )
+          set(undefined);
+      }
+    };
+    const timer = setInterval(refresh, 45000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [viewer, page, archived]);
   const list = d?.accounts || [],
     mine = list.find((a) => a.uid === me?.id),
     games = s ? [...s.games].sort((a, b) => a.t - b.t) : [],
@@ -249,7 +302,11 @@ export default function App() {
           !games.find((h) => h.id === e.game)?.history,
       )
       .reverse() || [];
-  const unread = notices.filter((e) => d?.seen[e.id] !== e.net);
+  const inbox = [
+    ...notices,
+    ...(s && mine ? loyaltyNotices(s, mine) : []),
+  ].sort((a, b) => b.t - a.t);
+  const unread = inbox.filter((e) => d?.seen[e.id] !== e.net);
   const sound = () => {
     if (d?.sound) {
       const ctx = new AudioContext(),
@@ -480,7 +537,9 @@ export default function App() {
                     ? "Anteprima"
                     : page === "Home"
                       ? "Ciao, " + me.name + "!"
-                      : page}
+                      : page === "Stats"
+                        ? "Stats giocatori"
+                        : page}
                 </h1>
                 {preview && (
                   <>
@@ -616,7 +675,6 @@ export default function App() {
                         >
                           Sessione test
                         </button>
-                        <Streaks d={d} />
                       </>
                     )}
                   {page === "Sessione test" && can && s && (
@@ -977,6 +1035,7 @@ export default function App() {
                       ))}
                     </>
                   )}
+                  {page === "Stats" && s && <PlayerStats d={d} now={now} />}
                   {page === "Profilo" && (
                     <>
                       <Name m={me} />
@@ -1004,13 +1063,12 @@ export default function App() {
                   )}
                   {page === "Notifiche" && (
                     <>
-                      {!notices.length && <p>Nessuna multa a pagamento.</p>}
-                      {notices.map((e) => (
+                      {!inbox.length && <p>Nessuna notifica.</p>}
+                      {inbox.map((e) => (
                         <button
                           className="wide"
                           key={e.id}
                           onClick={() => {
-                            sound();
                             act({
                               action: "prefs",
                               ...{
@@ -1019,10 +1077,18 @@ export default function App() {
                               },
                             });
                             nav("Sessioni", e.game);
+                            if ("title" in e) {
+                              celebrate("★ " + e.title + "!");
+                              setTimeout(() => celebrate(""), 2400);
+                            }
+                            const match = games.find((x) => x.id === e.game);
+                            if (match?.hero !== me.id && match?.mvp !== me.id)
+                              sound();
                           }}
                         >
                           {unread.includes(e) ? "Nuova · " : ""}
-                          {when(e.t)} · {e.label} · {money(e.net)}
+                          {when(e.t)} · {e.label}{" "}
+                          {!("title" in e) && " · " + money(e.net)}
                         </button>
                       ))}
                     </>

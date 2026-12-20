@@ -75,22 +75,41 @@ test("Accesso, sessione, pagamento, ranking e nuovo login", async ({
   page.on("request", (req) => {
     if (req.method() === "POST") writes.push(req.url());
   });
-  await page.getByText("Serie presenze · squadra").click();
+  await click("Stats");
   await expect(page.locator(".streaks")).toContainText("0/12");
+  await click("Sessioni");
   await click("Sessione test");
   for (let day = 1; day <= 12; day++) {
-    await click("Tutti presenti");
-    await expect(page.locator(".progress")).toContainText("→ " + day + "/12");
-    await page.getByRole("button", { name: /Il Fenomeno/ }).click();
+    await expect(page.getByText("1/1 presenti")).toBeVisible();
+    const choose = async () =>
+      page.getByRole("dialog").getByRole("button", { name }).click();
     if (day === 1) {
-      await page.getByLabel("★ MVP").selectOption({ label: name });
-      await page.getByLabel("⚡ Eroe").selectOption({ label: name });
+      await page.screenshot({ path: "/tmp/field-actions.png", fullPage: true });
+      await click("Assenza");
+      await choose();
+      await page.getByLabel("Sondaggio WhatsApp").selectOption("Confermato");
+      await click("Conferma");
+      await expect(page.getByText("0/1 presenti")).toBeVisible();
+      await click("Segna presente puntuale");
+      await click("Ritardo");
+      await choose();
+      const arrival = page.getByLabel("Arrivo", { exact: true });
+      await arrival.fill(dt(now + 600000));
+      await click("Conferma");
+      await click("Segna presente puntuale");
+      for (const award of ["MVP", "Eroe"]) {
+        await click(award);
+        await choose();
+        await click("Conferma");
+      }
     }
-    if ([4, 8, 12].includes(day))
-      await expect(page.locator(".progress")).toContainText(
-        day === 12 ? "Immunità oggi" : "oggi",
-      );
+    await page.getByRole("button", { name: /Il Fenomeno/ }).click();
+    await choose();
+    await click("Conferma");
     await click("Anteprima test");
+    await expect(
+      page.getByText(new RegExp("Serie " + day + " ·")),
+    ).toBeVisible();
     await click("Concludi test");
     await expect(button("Scarica PNG")).toBeVisible();
     if (day === 1) {
@@ -102,32 +121,41 @@ test("Accesso, sessione, pagamento, ranking e nuovo login", async ({
   }
   await click("Esci dal test");
   expect(writes).toEqual([]);
-  await page.getByText("Serie presenze · squadra").click();
+  await click("Stats");
   await expect(page.locator(".streaks")).toContainText("0/12");
+  await click("Sessioni");
   expect(await db`select * from obligations`).toHaveLength(0);
-  await page.getByText("+ Allenamento", { exact: true }).click();
-  await fill("t", dt(now - 60000));
-  await click("Programma →");
+  for (let day = 4; day >= 1; day--) {
+    await page.getByText("+ Allenamento", { exact: true }).click();
+    await fill("t", dt(now - day * 60000));
+    await click("Programma →");
+    await ok();
+    await page
+      .locator("button.wide")
+      .filter({ hasText: "Prevista" })
+      .first()
+      .click();
+    await click("Avvia sessione");
+    await ok();
+    await expect(page.getByText("1/1 presenti")).toBeVisible();
+    if (day === 4) {
+      await page.getByRole("button", { name: /Il Fenomeno/ }).click();
+      await page.getByRole("dialog").getByRole("button", { name }).click();
+      await page.getByLabel("Quantità").fill("3");
+      await click("Conferma");
+    }
+    await click("Anteprima chiusura");
+    await click("Conferma operazione");
+    await ok();
+    await expect(button("Scarica PNG")).toBeVisible();
+    await click("Sessioni");
+  }
+  await click("Notifiche 4");
+  await page.getByRole("button", { name: /Vita · 4 presenze/ }).click();
   await ok();
-  await page
-    .locator("button.wide")
-    .filter({ hasText: "Prevista" })
-    .first()
-    .click();
-  await click("Avvia sessione");
-  await ok();
-  await click("Tutti presenti");
-  await page
-    .getByRole("button", { name: /Test / })
-    .filter({ hasText: name })
-    .first()
-    .click();
-  for (let i = 0; i < 3; i++)
-    await page.getByRole("button", { name: /Il Fenomeno/ }).click();
-  await click("Anteprima chiusura");
-  await click("Conferma operazione");
-  await ok();
-  await expect(button("Scarica PNG")).toBeVisible();
+  await expect(button("Notifiche 3")).toBeVisible();
+  await click("Stats");
+  await expect(page.locator(".streaks")).toContainText("4/12");
   await page.reload();
   await page.getByRole("navigation").getByText("Cassa").click();
   await page.locator("summary").filter({ hasText: name }).click();
@@ -160,7 +188,10 @@ test("Accesso, sessione, pagamento, ranking e nuovo login", async ({
     (await db`select sum(amount)::int as paid from allocations`)[0].paid,
   ).toBe(150);
 });
-test("Permessi, conflitti, revoca e rate limit", async ({ playwright, baseURL }) => {
+test("Permessi, conflitti, revoca e rate limit", async ({
+  playwright,
+  baseURL,
+}) => {
   expect(process.env.DATABASE_URL).toMatch(
     /@127\.0\.0\.1:55439\/mastercess_test[0-9]*$/,
   );

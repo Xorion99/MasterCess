@@ -1,16 +1,42 @@
-import { Progress } from "./streaks";
-import { useState } from "react";
+import { useState, useRef } from "react";
+import {
+  Clock3,
+  UserMinus,
+  Star,
+  Zap,
+  Swords,
+  Drama,
+  Volleyball,
+  MessageCircle,
+  SlidersHorizontal,
+  ClipboardList,
+  X,
+} from "lucide-react";
 import {
   assess,
   initial,
   money,
   stamp,
+  local,
+  startRows,
   type Game,
-  type Row,
   type Draft,
+  type Row,
   type Account,
 } from "../domain";
 import { dt, Name, type Act, type Data } from "./ui";
+
+const actions = {
+  late: "Ritardo",
+  absent: "Assenza",
+  hero: "Eroe",
+  mvp: "MVP",
+  clown: "Pagliaccio",
+  phrase: "U PACCHIU",
+  poll: "Conferme",
+  bonus: "Ordine bonus e credito",
+};
+const polls = ["Ignoto", "Confermato", "Assente", "Nessuna risposta"];
 export function Live({
   g,
   d,
@@ -26,85 +52,122 @@ export function Live({
 }) {
   const s = d.s!,
     closed = g.state === "Chiusa",
-    live = g.state !== "Prevista";
-  const [draft, set] = useState<Draft>({
-    rows: g.rows,
+    live = g.state !== "Prevista",
+    types = g.rules.types;
+  const [draft, set] = useState<Draft>(() => ({
+    rows: live && !closed && !g.history ? startRows(g.rows) : g.rows,
     hero: g.hero,
     mvp: g.mvp,
-  });
-  const [id, select] = useState(Object.keys(g.rows)[0]),
-    [qty, count] = useState(1),
-    [losers, pick] = useState<string[]>([]),
-    [out, result] = useState("Persa");
+  }));
   const { rows } = draft,
-    r = rows[id],
-    coach = g.coach[id],
-    ids = Object.keys(rows);
-  function patch(x: Partial<Row>, all = false) {
-    set({
-      ...draft,
-      rows: Object.fromEntries(
-        ids.map((u) => [u, all || u === id ? { ...rows[u], ...x } : rows[u]]),
-      ),
-    });
+    ids = Object.keys(rows),
+    present = ids.filter((u) => rows[u].status === "Presente");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [mode, modeSet] = useState(""),
+    [selection, pick] = useState<string[]>([]),
+    [edit, update] = useState<Row>(),
+    [qty, count] = useState(1),
+    [out, result] =
+      useState<NonNullable<Row["events"][number]["outcome"]>>("Persa");
+  const kind = types[mode],
+    award = mode === "hero" || mode === "mvp",
+    multi = kind?.challenge,
+    id = selection[0],
+    r = edit,
+    coach = g.coach[id];
+  const price =
+    mode === "CHALLENGE" && out === "Raddoppio perso"
+      ? g.rules.p.raddoppio
+      : mode === "CHALLENGE" && out === "Raddoppio vinto"
+        ? 0
+        : kind?.price;
+  const eligible = ids.filter(
+    (u) =>
+      mode === "poll" ||
+      mode === "absent" ||
+      mode === "late" ||
+      (rows[u].status === "Presente" &&
+        g.coach[u] === (kind?.coach ?? mode === "phrase")),
+  );
+  const prev = list.find((a) => a.uid === id)?.a || initial();
+  let estimate = list.find((a) => a.uid === id)?.results[g.id];
+  if (r && !closed)
+    try {
+      estimate = assess(prev, r, coach, g.t, g.rules);
+    } catch {}
+  const patch = (x: Partial<Row>) => update((old) => old && { ...old, ...x });
+  function choose(u: string, key = mode) {
+    if (types[key]?.challenge) {
+      pick(
+        selection.includes(u)
+          ? selection.filter((x) => x !== u)
+          : [...selection, u],
+      );
+      return;
+    }
+    if (dialog.current) dialog.current.scrollTop = 0;
+    pick([u]);
+    const row = { ...rows[u] };
+    if (key === "absent" || key === "late") {
+      row.status = key === "absent" ? "Assente" : "Presente";
+      const scope = key === "late" ? "Ritardo" : "Assenza";
+      if (row.noticeFor !== scope) row.notice = undefined;
+      row.noticeFor = scope;
+      if (key === "absent") row.arrival = undefined;
+    }
+    update(row);
   }
-  function buttons(challenge: boolean) {
-    const targets = challenge ? losers : [id];
-    return (
-      <div className="grid2">
-        {Object.entries(g.rules.types)
-          .filter(
-            ([, k]) =>
-              k.active &&
-              k.challenge === challenge &&
-              targets.length &&
-              targets.every((u) => g.coach[u] === k.coach),
-          )
-          .map(([code, k]) => {
-            const outcome =
-              code === "CHALLENGE"
-                ? (out as Row["events"][number]["outcome"])
-                : undefined;
-            return (
-              <button
-                key={code}
-                className="red"
-                onClick={() => {
-                  const next = { ...rows };
-                  for (const u of targets)
-                    next[u] = {
-                      ...rows[u],
-                      events: [
-                        ...rows[u].events,
-                        ...Array.from({ length: challenge ? 1 : qty }, () => ({
-                          id: crypto.randomUUID(),
-                          code,
-                          outcome,
-                        })),
-                      ],
-                    };
-                  set({ ...draft, rows: next });
-                  count(1);
-                  pick([]);
-                }}
-              >
-                {k.label} ·{" "}
-                {money(
-                  outcome === "Raddoppio perso"
-                    ? g.rules.p.raddoppio
-                    : outcome === "Raddoppio vinto"
-                      ? 0
-                      : k.price,
-                )}
-              </button>
-            );
-          })}
-      </div>
-    );
+  function open(key: string, u?: string) {
+    modeSet(key);
+    update(undefined);
+    pick([]);
+    count(1);
+    result("Persa");
+    if (u) choose(u, key);
+    dialog.current?.showModal();
+    if (dialog.current) dialog.current.scrollTop = 0;
+  }
+  function replace(u: string, row: Row) {
+    set({ ...draft, rows: { ...rows, [u]: row } });
+  }
+  function apply() {
+    if (!id) return;
+    if (
+      mode === "absent" &&
+      (rows[id].events.length ||
+        rows[id].phrase ||
+        rows[id].clown ||
+        draft.hero === id ||
+        draft.mvp === id)
+    ) {
+      alert(
+        "Rimuovi prima premi, valutazioni e multe di gioco di questo partecipante.",
+      );
+      return;
+    }
+    if (award) set({ ...draft, [mode]: id });
+    else if (kind) {
+      const next = { ...rows };
+      for (const u of selection)
+        next[u] = {
+          ...rows[u],
+          events: [
+            ...rows[u].events,
+            ...Array.from({ length: multi ? 1 : qty }, () => ({
+              id: crypto.randomUUID(),
+              code: mode,
+              outcome: mode === "CHALLENGE" ? out : undefined,
+            })),
+          ],
+        };
+      set({ ...draft, rows: next });
+    } else if (r)
+      replace(id, { ...r, noticeFor: r.notice ? r.noticeFor : undefined });
+    dialog.current?.close();
   }
   function submit(close: boolean) {
     if (Object.values(rows).some((x) => x.notice && !x.noticeFor)) {
-      alert("Indica il tipo di avviso per ogni orario inserito");
+      alert("Indica il tipo di avviso");
       return;
     }
     if (
@@ -126,23 +189,16 @@ export function Live({
       close,
     );
   }
-  if (!r) return <p>Nessun convocato.</p>;
-  const account = list.find((a) => a.uid === id),
-    prev = account?.a || initial();
-  const present = ids.filter((u) => rows[u].status === "Presente");
-  let estimate = account?.results[g.id];
-  try {
-    if (!closed) estimate = assess(prev, r, coach, g.t, g.rules);
-  } catch {}
-  const choice = (
-    key: "phrase" | "clown" | "poll" | "decision" | "noticeFor",
+  const select = (
+    key: "poll" | "decision" | "clown" | "phrase" | "noticeFor",
     label: string,
     options: string[],
   ) => (
     <label>
       {label}
       <select
-        value={r[key] || ""}
+        required={key === "decision" || key === "noticeFor"}
+        value={r?.[key] || ""}
         onChange={(e) => patch({ [key]: e.target.value || undefined })}
       >
         {key !== "poll" && <option value="">Da valutare</option>}
@@ -152,279 +208,444 @@ export function Live({
       </select>
     </label>
   );
+  const tile = (key: string) => {
+    const k = types[key],
+      Icon =
+        key === "late"
+          ? Clock3
+          : key === "absent"
+            ? UserMinus
+            : key === "mvp"
+              ? Star
+              : key === "hero"
+                ? Zap
+                : key === "clown"
+                  ? Drama
+                  : key === "phrase"
+                    ? MessageCircle
+                    : key === "poll"
+                      ? ClipboardList
+                      : key === "bonus"
+                        ? SlidersHorizontal
+                        : k.challenge
+                          ? Swords
+                          : Volleyball;
+    return (
+      <button key={key} className="actionTile" onClick={() => open(key)}>
+        <Icon />
+        <span>
+          {k?.label || actions[key as keyof typeof actions]}
+          {k && <small>{money(k.price)}</small>}
+          {(key === "hero" || key === "mvp") && draft[key] && (
+            <small>{s.members[draft[key]].name}</small>
+          )}
+        </span>
+      </button>
+    );
+  };
+  if (!ids.length) return <p>Nessun convocato.</p>;
+  const unknown =
+    mode === "absent" &&
+    !coach &&
+    r &&
+    ["Ignoto", "Nessuna risposta"].includes(r.poll);
   return (
     <>
-      <div className="row">
-        <button onClick={() => patch({ poll: "Confermato" }, true)}>
-          Tutti confermati
-        </button>
-        {live && (
-          <button onClick={() => patch({ status: "Presente" }, true)}>
-            Tutti presenti
-          </button>
-        )}
-      </div>
-      <div className="split">
-        <section>
-          <h3>Convocati</h3>
-          {!closed && (
-            <p>
-              Serie confermata → provvisoria. Il mister è escluso dalla fedeltà.
-            </p>
-          )}
-          {ids.map((u) => (
-            <button
-              key={u}
-              className={"line wide " + (u === id ? "on" : "")}
-              onClick={() => select(u)}
-            >
-              <Name m={s.members[u]} />
-              <small>
-                {live ? rows[u].status : rows[u].poll} · {rows[u].events.length}
-              </small>
-              {!closed &&
-                !g.coach[u] &&
-                list
-                  .filter((a) => a.uid === u)
-                  .map((a) => (
-                    <Progress
-                      key={u}
-                      a={a}
-                      rules={g.rules}
-                      row={live ? rows[u] : undefined}
-                    />
-                  ))}
-            </button>
-          ))}
-        </section>
-        <section key={id}>
-          <h3>{s.members[id].name}</h3>
-          {choice("poll", "Sondaggio WhatsApp", [
-            "Ignoto",
-            "Confermato",
-            "Assente",
-            "Nessuna risposta",
-          ])}
-          {live && (
-            <div className="row">
-              {(["Presente", "Assente", "In attesa"] as const).map((status) => (
-                <button
-                  className={r.status === status ? "on" : ""}
-                  key={status}
-                  onClick={() =>
-                    patch({
-                      status,
-                      arrival: status === "Presente" ? r.arrival : undefined,
-                    })
-                  }
-                >
-                  {status}
-                </button>
-              ))}
-            </div>
-          )}
-          {(["notice", "arrival"] as const).map(
-            (k) =>
-              (k === "notice" || r.status === "Presente") && (
-                <label key={k}>
-                  {k === "notice"
-                    ? "Avviso · facoltativo"
-                    : "Arrivo solo se in ritardo"}
-                  <input
-                    type="datetime-local"
-                    value={r[k] ? dt(r[k]) : ""}
-                    onChange={(e) =>
-                      patch({
-                        [k]: e.target.value ? stamp(e.target.value) : undefined,
-                      })
-                    }
-                  />
-                </label>
-              ),
-          )}
-          {r.notice &&
-            choice("noticeFor", "Cosa ha comunicato?", ["Ritardo", "Assenza"])}
-          {!coach &&
-            r.status === "Assente" &&
-            ["Ignoto", "Nessuna risposta"].includes(r.poll) && (
-              <>
-                {choice("decision", "Assenza", ["Esente", "Applica tariffa"])}
-                <input
-                  placeholder="Motivo obbligatorio"
-                  value={r.reason || ""}
-                  onChange={(e) => patch({ reason: e.target.value })}
-                />
-              </>
-            )}
-          {r.status === "Presente" && (
-            <>
-              {coach
-                ? choice("phrase", "Ha detto U PACCHIU?", ["Sì", "No"])
-                : choice("clown", "Pagliaccio · verdetto del mister", [
-                    "Vita",
-                    "Pareggio",
-                    "Multa",
-                  ])}
-              <div className="line">
-                <h3>Multa rapida</h3>
-                <select
-                  aria-label="Quantità"
-                  className="short"
-                  value={qty}
-                  onChange={(e) => count(+e.target.value)}
-                >
-                  {Array.from({ length: 30 }, (_, i) => (
-                    <option key={i} value={i + 1}>
-                      × {i + 1}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {buttons(false)}
-            </>
-          )}
-          {r.events.map((e, i) => (
-            <div className="line" key={e.id}>
-              <span>
-                {g.rules.types[e.code]?.label} {e.outcome}
-              </span>
-              <div className="row">
-                {i > 0 && (
-                  <button
-                    aria-label="Anticipa episodio"
-                    onClick={() => {
-                      const events = [...r.events];
-                      events.splice(i - 1, 0, ...events.splice(i, 1));
-                      patch({ events });
-                    }}
-                  >
-                    ↑
-                  </button>
-                )}
-                <button
-                  aria-label="Rimuovi errore"
-                  onClick={() =>
-                    patch({ events: r.events.filter((x) => x !== e) })
-                  }
-                >
-                  ×
-                </button>
-              </div>
-            </div>
-          ))}
-          {live && !coach && (
-            <details>
-              <summary>Ordine bonus e credito</summary>
-              {r.order.map((k, i) => (
-                <button
-                  key={k}
-                  onClick={() =>
-                    patch({ order: [k, ...r.order.filter((x) => x !== k)] })
-                  }
-                >
-                  {i + 1}. {k} ↑
-                </button>
-              ))}
-              <p>
-                Tocca per portare in testa. Credito automatico in ordine
-                cronologico.
-              </p>
-              {(
-                estimate?.fines ||
-                r.events.map((e) => ({ id: e.id, label: e.code }))
-              ).map((f) => (
-                <label key={f.id}>
-                  {f.label} · assegna centesimi
-                  <input
-                    type="number"
-                    min="0"
-                    value={r.allocation?.[f.id] ?? ""}
-                    onChange={(e) =>
-                      patch({
-                        allocation: {
-                          ...r.allocation,
-                          [f.id]: +e.target.value,
-                        },
-                      })
-                    }
-                  />
-                </label>
-              ))}
-              <button onClick={() => patch({ allocation: undefined })}>
-                Ripristina automatico
-              </button>
-            </details>
-          )}
-          {estimate && (
-            <p>
-              Provvisorio ·{" "}
-              {money(estimate.fines.reduce((n, f) => n + f.net, 0))} ·{" "}
-              {estimate.active.join(", ")}{" "}
-              {!coach &&
-                " · Serie " +
-                  estimate.streak +
-                  " · Jolly " +
-                  (prev.next <= g.t ? "disponibile" : "usato")}
-            </p>
-          )}
-        </section>
-      </div>
       {live && (
         <>
-          <details>
-            <summary>Sfide · scegli i perdenti</summary>
-            {present.map((u) => (
-              <label key={u}>
-                <input
-                  type="checkbox"
-                  checked={losers.includes(u)}
-                  onChange={(e) =>
-                    pick(
-                      e.target.checked
-                        ? [...losers, u]
-                        : losers.filter((x) => x !== u),
-                    )
-                  }
-                />
-                {s.members[u].name}
-              </label>
-            ))}
-            <select
-              aria-label="Esito"
-              value={out}
-              onChange={(e) => result(e.target.value)}
-            >
-              {["Persa", "Rifiutato", "Raddoppio perso", "Raddoppio vinto"].map(
-                (x) => (
-                  <option key={x}>{x}</option>
-                ),
-              )}
-            </select>
-            {buttons(true)}
-          </details>
-          <div className="grid2">
-            {(["hero", "mvp"] as const).map((k) => (
-              <label key={k}>
-                {k === "hero" ? "⚡ Eroe" : "★ MVP"}
-                <select
-                  value={draft[k]}
-                  onChange={(e) => set({ ...draft, [k]: e.target.value })}
-                >
-                  <option value="">Nessun vincitore</option>
-                  {present
-                    .filter((u) => !g.coach[u])
-                    .map((u) => (
-                      <option key={u} value={u}>
-                        {s.members[u].name}
-                      </option>
-                    ))}
-                </select>
-              </label>
-            ))}
+          <div className="line">
+            <h3>In campo</h3>
+            <b>
+              {present.length}/{ids.length} presenti
+            </b>
           </div>
+          <div className="grid2 exceptions">
+            {tile("late")}
+            {tile("absent")}
+          </div>
+          <h3>Premi</h3>
+          <div className="grid2 prizes">
+            {tile("mvp")}
+            {tile("hero")}
+          </div>
+          <h3>Multe e sfide</h3>
+          <div className="fieldActions">
+            {Object.keys(types)
+              .filter(
+                (k) =>
+                  types[k].active &&
+                  ids.some((u) => g.coach[u] === types[k].coach),
+              )
+              .map(tile)}
+            {tile("clown")}
+            {ids.some((u) => g.coach[u]) && tile("phrase")}
+          </div>
+          <details>
+            <summary>Conferme e ordine dei bonus</summary>
+            {tile("poll")}
+            {tile("bonus")}
+          </details>
         </>
       )}
-      <div className="row stickybar">
+      {!live && (
+        <div className="row">
+          {tile("poll")}
+          <button
+            onClick={() =>
+              set({
+                ...draft,
+                rows: Object.fromEntries(
+                  ids.map((u) => [u, { ...rows[u], poll: "Confermato" }]),
+                ),
+              })
+            }
+          >
+            Tutti confermati
+          </button>
+        </div>
+      )}
+      {live && ids.some((u) => rows[u].status === "In attesa") && (
+        <button onClick={() => set({ ...draft, rows: startRows(rows) })}>
+          Conferma i presenti in attesa
+        </button>
+      )}
+      <h3>{live ? "Riepilogo" : "Sondaggio"}</h3>
+      {live && (
+        <p>
+          Controlla assenze e ritardi prima della chiusura. Gli altri convocati
+          risultano presenti.
+        </p>
+      )}
+      {ids.map((u) => {
+        const x = rows[u],
+          abs = x.status === "Assente";
+        if (
+          live &&
+          !abs &&
+          !x.arrival &&
+          !x.events.length &&
+          !x.clown &&
+          !x.phrase &&
+          !x.notice &&
+          x.status === "Presente" &&
+          x.poll !== "Assente"
+        )
+          return null;
+        return (
+          <article key={u}>
+            <Name m={s.members[u]} />
+            {!live && <button onClick={() => open("poll", u)}>{x.poll}</button>}
+            {live && (
+              <div className="row">
+                {(abs || x.arrival) && (
+                  <button onClick={() => open(abs ? "absent" : "late", u)}>
+                    {abs
+                      ? "Assente"
+                      : "Ritardo " + local(x.arrival!).toFormat("HH:mm")}
+                  </button>
+                )}
+                {(abs || x.arrival || x.status === "In attesa") && (
+                  <button
+                    onClick={() =>
+                      replace(u, {
+                        ...x,
+                        status: "Presente",
+                        arrival: undefined,
+                        notice: undefined,
+                        noticeFor: undefined,
+                        decision: undefined,
+                        reason: undefined,
+                      })
+                    }
+                  >
+                    Segna presente puntuale
+                  </button>
+                )}
+                {!abs && x.poll === "Assente" && (
+                  <small>Presente dopo aver dichiarato assenza</small>
+                )}
+                {x.clown && (
+                  <button onClick={() => open("clown", u)}>
+                    Pagliaccio · {x.clown}
+                  </button>
+                )}
+                {x.phrase && (
+                  <button onClick={() => open("phrase", u)}>
+                    Frase · {x.phrase}
+                  </button>
+                )}
+              </div>
+            )}
+            {x.notice && (
+              <small>
+                Avviso {x.noticeFor} · {local(x.notice).toFormat("dd/MM HH:mm")}
+              </small>
+            )}
+            {x.events.map((e, i) => (
+              <div className="line" key={e.id}>
+                <span>
+                  {types[e.code]?.label} {e.outcome}
+                </span>
+                <div className="row">
+                  {i > 0 && (
+                    <button
+                      aria-label="Anticipa episodio"
+                      onClick={() => {
+                        const events = [...x.events];
+                        events.splice(i - 1, 0, ...events.splice(i, 1));
+                        replace(u, { ...x, events });
+                      }}
+                    >
+                      ↑
+                    </button>
+                  )}
+                  <button
+                    aria-label="Rimuovi errore"
+                    onClick={() =>
+                      replace(u, {
+                        ...x,
+                        events: x.events.filter((y) => y !== e),
+                      })
+                    }
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+            ))}
+          </article>
+        );
+      })}
+      <dialog className="picker" ref={dialog} aria-labelledby="picker-title">
+        <div className="line">
+          <h3 id="picker-title">
+            {kind?.label || actions[mode as keyof typeof actions]}
+          </h3>
+          <button aria-label="Chiudi" onClick={() => dialog.current?.close()}>
+            <X />
+          </button>
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            apply();
+          }}
+        >
+          {multi && <p>Seleziona i perdenti · {selection.length} scelti</p>}
+          {award && draft[mode] && (
+            <button
+              type="button"
+              onClick={() => {
+                set({ ...draft, [mode]: "" });
+                dialog.current?.close();
+              }}
+            >
+              Rimuovi vincitore
+            </button>
+          )}
+          {!eligible.length && <p>Nessun giocatore idoneo.</p>}
+          {!id || multi ? (
+            eligible.map((u) => (
+              <button
+                type="button"
+                key={u}
+                className={"line wide " + (selection.includes(u) ? "on" : "")}
+                aria-pressed={selection.includes(u)}
+                onClick={() => choose(u)}
+              >
+                <Name m={s.members[u]} />
+                {rows[u].status === "Assente"
+                  ? "Assente"
+                  : selection.includes(u)
+                    ? "✓"
+                    : ""}
+              </button>
+            ))
+          ) : (
+            <button
+              type="button"
+              className="line wide"
+              onClick={() => {
+                pick([]);
+                update(undefined);
+              }}
+            >
+              <Name m={s.members[id]} />
+              Cambia
+            </button>
+          )}
+          {id && (
+            <>
+              {kind && !multi && (
+                <label>
+                  Quantità
+                  <input
+                    type="number"
+                    min={1}
+                    max={30}
+                    required
+                    value={qty || ""}
+                    onChange={(e) => count(+e.target.value)}
+                  />
+                </label>
+              )}
+              {mode === "CHALLENGE" && (
+                <label>
+                  Esito
+                  <select
+                    value={out}
+                    onChange={(e) => result(e.target.value as typeof out)}
+                  >
+                    {[
+                      "Persa",
+                      "Rifiutato",
+                      "Raddoppio perso",
+                      "Raddoppio vinto",
+                    ].map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {kind && (
+                <p>
+                  Importo base {money(price * qty)} {multi ? "a persona" : ""}
+                </p>
+              )}
+              {r && (
+                <>
+                  {(mode === "poll" || (mode === "absent" && !coach)) &&
+                    select("poll", "Sondaggio WhatsApp", polls)}
+                  {unknown && (
+                    <>
+                      {select("decision", "Decisione", [
+                        "Esente",
+                        "Applica tariffa",
+                      ])}
+                      <label>
+                        Motivo
+                        <input
+                          required
+                          value={r.reason || ""}
+                          onChange={(e) => patch({ reason: e.target.value })}
+                        />
+                      </label>
+                    </>
+                  )}
+                  {mode === "late" && (
+                    <label>
+                      Arrivo
+                      <input
+                        type="datetime-local"
+                        required
+                        min={dt(g.t)}
+                        value={r.arrival ? dt(r.arrival) : ""}
+                        onChange={(e) =>
+                          patch({
+                            arrival: e.target.value
+                              ? stamp(e.target.value)
+                              : undefined,
+                          })
+                        }
+                      />
+                    </label>
+                  )}
+                  {["late", "absent", "poll"].includes(mode) && (
+                    <label>
+                      Avviso · facoltativo
+                      <input
+                        type="datetime-local"
+                        value={r.notice ? dt(r.notice) : ""}
+                        onChange={(e) =>
+                          patch({
+                            notice: e.target.value
+                              ? stamp(e.target.value)
+                              : undefined,
+                          })
+                        }
+                      />
+                    </label>
+                  )}
+                  {mode === "poll" &&
+                    r.notice &&
+                    select("noticeFor", "Tipo avviso", ["Ritardo", "Assenza"])}
+                  {mode === "clown" &&
+                    select("clown", "Verdetto del mister", [
+                      "Vita",
+                      "Pareggio",
+                      "Multa",
+                    ])}
+                  {mode === "phrase" &&
+                    select("phrase", "Ha detto U PACCHIU?", ["Sì", "No"])}
+                  {mode === "bonus" && (
+                    <>
+                      {r.order.map((k, i) => (
+                        <button
+                          type="button"
+                          key={k}
+                          onClick={() =>
+                            patch({
+                              order: [k, ...r.order.filter((x) => x !== k)],
+                            })
+                          }
+                        >
+                          {i + 1}. {k} ↑
+                        </button>
+                      ))}
+                      <p>
+                        Tocca per portare in testa. Credito automatico in ordine
+                        cronologico.
+                      </p>
+                      {(
+                        estimate?.fines ||
+                        r.events.map((e) => ({ id: e.id, label: e.code }))
+                      ).map((f) => (
+                        <label key={f.id}>
+                          {f.label} · assegna centesimi
+                          <input
+                            type="number"
+                            min="0"
+                            value={r.allocation?.[f.id] ?? ""}
+                            onChange={(e) =>
+                              patch({
+                                allocation: {
+                                  ...r.allocation,
+                                  [f.id]: +e.target.value,
+                                },
+                              })
+                            }
+                          />
+                        </label>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => patch({ allocation: undefined })}
+                      >
+                        Ripristina automatico
+                      </button>
+                    </>
+                  )}
+                  {estimate && ["absent", "late", "bonus"].includes(mode) && (
+                    <p>
+                      Totale provvisorio ·{" "}
+                      {money(estimate.fines.reduce((n, f) => n + f.net, 0))} ·{" "}
+                      {estimate.active.join(", ")}{" "}
+                      {!coach &&
+                        (prev.next <= g.t
+                          ? " · Jolly disponibile"
+                          : " · Jolly usato")}
+                    </p>
+                  )}
+                </>
+              )}
+              <button className="primary wide" type="submit">
+                Conferma
+              </button>
+            </>
+          )}
+        </form>
+      </dialog>
+      <div className="row sessionFooter">
         {!simulation && !closed && !g.history && (
           <button onClick={() => submit(false)}>Salva bozza</button>
         )}

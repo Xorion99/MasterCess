@@ -602,3 +602,43 @@ export type Account = ReturnType<typeof account>;
 export function settlement(debt: number, n: number) {
   check(n === debt && n > 0, "È necessario saldare l’intero debito corrente");
 }
+
+// La presenza di default non equivale a una conferma WhatsApp.
+export function startRows(rows: Draft["rows"]): Draft["rows"] {
+  return Object.fromEntries(
+    Object.entries(rows).map(([id, r]) => [
+      id,
+      r.status === "In attesa"
+        ? { ...r, status: r.poll === "Assente" ? "Assente" : "Presente" }
+        : r,
+    ]),
+  );
+}
+
+export function loyaltyNotices(s: Season, a: Account) {
+  return s.games.flatMap((g) => {
+    const n = a.results[g.id]?.streak;
+    if (g.state !== "Chiusa" || g.history || ![4, 8, 12].includes(n)) return [];
+    const title = n === 4 ? "Vita" : n === 8 ? "Super Vita" : "Immunità";
+    const benefit =
+      n === 12
+        ? "Esenzione dalle multe personali"
+        : money(n === 4 ? g.rules.p.quarta : g.rules.p.ottava) + " di credito";
+    return [
+      {
+        id: "loyalty:" + g.id + ":" + a.uid,
+        game: g.id,
+        t: g.t,
+        net: n,
+        label:
+          title +
+          " · " +
+          n +
+          " presenze consecutive · " +
+          benefit +
+          " in questo allenamento",
+        title,
+      },
+    ];
+  });
+}

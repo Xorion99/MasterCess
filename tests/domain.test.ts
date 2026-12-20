@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 import {
   assess,
+  startRows,
+  loyaltyNotices,
   blank,
   initial,
   defaults,
@@ -306,4 +308,30 @@ test("Riconoscimenti storici cumulativi senza bonus, assenze o multe aggiuntive"
     a: { mvp: false, hero: false, life: false },
     stats: { MVP: 3, Eroe: 1, Pagliaccio: 1 },
   });
+});
+test("Avvio automatico rispetta le assenze già dichiarate e non inventa risposte", () => {
+  const rows = startRows({
+    u: blank(),
+    v: { ...blank(), poll: "Assente" },
+    w: abs,
+  });
+  expect(rows.u).toMatchObject({ status: "Presente", poll: "Ignoto" });
+  expect(rows.v.status).toBe("Assente");
+  expect(rows.w.status).toBe("Assente");
+});
+test("Notifiche di fedeltà solo alla chiusura, una per traguardo e senza storico", () => {
+  const s = season();
+  s.games = Array.from({ length: 12 }, (_, i) => ({
+    ...s.games[0],
+    id: String(i),
+    t: t + i * hour * 24,
+  }));
+  const notices = () => loyaltyNotices(s, account(s, "u"));
+  expect(notices().map((x) => x.net)).toEqual([4, 8, 12]);
+  expect(notices()).toEqual(notices());
+  s.games[3].history = true;
+  s.games[11].state = "Live";
+  expect(notices().map((x) => x.net)).toEqual([8]);
+  s.games[2].rows = { u: abs };
+  expect(notices().map((x) => x.net)).toEqual([4, 8]);
 });

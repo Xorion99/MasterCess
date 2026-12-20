@@ -335,7 +335,7 @@ nav {
   padding-bottom: env(safe-area-inset-bottom);
 }
 nav button {
-  width: 20%;
+  width: 16.666%;
   max-width: 168px;
   background: none;
   border: 0;
@@ -463,9 +463,8 @@ aside button {
 .season {
   max-width: 310px;
 }
-.stickybar {
-  position: sticky;
-  bottom: calc(75px + env(safe-area-inset-bottom));
+.sessionFooter {
+  border-top: 1px solid var(--line);
   background: var(--ink);
   padding: 8px 0;
 }
@@ -657,4 +656,97 @@ button:has(.progress) {
   max-width: 480px;
   display: block;
   margin: 12px auto;
+}
+.fieldActions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 47%), 1fr));
+  gap: 8px;
+}
+.actionTile {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: flex-start;
+  min-height: 70px;
+  padding: 12px;
+  gap: 12px;
+  border-left: 4px solid var(--red);
+  width: 100%;
+  margin: 0;
+}
+.actionTile svg {
+  color: var(--red);
+}
+.actionTile small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.exceptions .actionTile {
+  background: #342024;
+  color: #ffbbb5;
+}
+.prizes .actionTile {
+  border-color: var(--gold);
+  background: #292616;
+}
+.prizes svg {
+  color: var(--gold);
+}
+.picker {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--gold);
+  background: var(--surface);
+  color: var(--paper);
+  width: min(94vw, 480px);
+  max-height: 85dvh;
+  overscroll-behavior: contain;
+}
+.picker::backdrop {
+  background: #05080dda;
+}
+.picker h3 {
+  margin: 0;
+}
+.picker > .line {
+  margin-bottom: 14px;
+}
+.picker .primary {
+  position: sticky;
+  bottom: 0;
+}
+body:has(.picker[open]) {
+  overflow: hidden;
+}
+.streaks summary .progress {
+  margin-top: 12px;
+}
+.milestones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 14px;
+}
+@media (max-width: 480px) {
+  nav button {
+    font-size: 10px;
+  }
+  .actionTile {
+    font-size: 14px;
+    gap: 7px;
+    padding: 8px;
+  }
+  .actionTile svg {
+    width: 19px;
+  }
+  .picker {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 100%;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
 }

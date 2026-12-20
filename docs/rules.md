@@ -4,10 +4,14 @@ Tutti gli orari delle maschere sono di Roma. Gli istanti negli input di stagione
 
 ## In campo
 
-1. Compila il sondaggio nella sessione prevista e salva. All’avvio assegna le presenze e indica solo gli arrivi tardivi. Per un assente con esito ignoto decidi esplicitamente se usare la tariffa e scrivi la motivazione.
+1. All’avvio i convocati risultano presenti, salvo assenze già dichiarate nel sondaggio. Il sondaggio è facoltativo. Seleziona Ritardo o Assenza e poi il giocatore per registrare le eccezioni. La presenza predefinita non implica una conferma WhatsApp. Per un assente con esito ignoto decidi esplicitamente se usare la tariffa e scrivi la motivazione.
 2. Registra ciascuna sfida una volta con l’esito finale. Se il raddoppio viene rifiutato resta la tariffa iniziale. Se è vinto il totale è zero. Rifiutare la proposta iniziale non comporta alcuna registrazione.
 3. Il mister decide il Pagliaccio e risolve i pareggi. Registra Eroe e MVP dopo la votazione. La freccia sposta un episodio precedente in caso di errore di sequenza. L’ordine dei bonus si modifica portando un bonus in testa. Un’allocazione esplicita attribuisce zero agli episodi non compilati.
 4. Controlla l’anteprima e conferma. Una sessione precedente aperta blocca la chiusura. Una correzione di fatto richiede motivazione e riesegue il calcolo con gli snapshot storici. Controlla anche gli effetti sui saldi degli allenamenti successivi.
+
+## Statistiche e premi
+
+La scheda Stats è visibile a tutti i membri. Espandi un giocatore per consultare lo storico e i dati economici. Le serie sono aggiornate alla chiusura. Alla quarta, ottava e dodicesima presenza il destinatario riceve una notifica interna anche se non ha multe. Il premio vale nella sessione indicata. I conteggi storici e le simulazioni non inviano notifiche. Le correzioni aggiornano i traguardi ricalcolati.
 
 ## Criteri di calcolo
 

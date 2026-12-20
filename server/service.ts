@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { issue, type Tx } from "./db";
 import {
   defaults,
+  startRows,
   account,
   board,
   blank,
@@ -402,6 +403,7 @@ export async function change(
         );
         g.rules = r;
         g.state = "Live";
+        g.rows = startRows(g.rows);
       } else {
         check(["draft", "close", "correct"].includes(k));
         check(
