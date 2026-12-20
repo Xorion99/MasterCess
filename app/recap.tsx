@@ -11,13 +11,13 @@ import {
 
 type Props = { s: Season; g: Game; list: Account[]; test?: boolean };
 async function render(canvas: HTMLCanvasElement, { s, g, list, test }: Props) {
-  const ball = new Image();
-  ball.src = "/ball.svg";
+  const logo = new Image();
+  logo.src = "/logo.svg";
   await Promise.race([
     Promise.allSettled([
       document.fonts.load("64px Anton"),
       document.fonts.load('700 30px "Inter Variable"'),
-      ball.decode(),
+      logo.decode(),
     ]),
     new Promise((resolve) => setTimeout(resolve, 1500)),
   ]);
@@ -100,7 +100,16 @@ async function render(canvas: HTMLCanvasElement, { s, g, list, test }: Props) {
       c.arc(i, j, 2, 0, Math.PI * 2);
       c.fill();
     }
-  if (ball.complete && ball.naturalWidth) c.drawImage(ball, 730, -12, 370, 324);
+  if (logo.complete && logo.naturalWidth) {
+    c.fillStyle = "#080d17";
+    c.beginPath();
+    c.moveTo(736, 0);
+    c.lineTo(1080, 0);
+    c.lineTo(1080, 276);
+    c.lineTo(700, 276);
+    c.fill();
+    c.drawImage(logo, 736, 28, 330, 220);
+  }
   text(
     "MASTERCESS   /   " + (test ? "SIMULAZIONE" : "MASTERBALL"),
     55,
@@ -117,11 +126,11 @@ async function render(canvas: HTMLCanvasElement, { s, g, list, test }: Props) {
     194,
     88,
     ink,
-    690,
+    630,
     true,
   );
   c.restore();
-  text(when(g.t), 55, 247, 31, ink, 670);
+  text(when(g.t), 55, 247, 31, ink, 625);
   text(
     present +
       (present === 1 ? " PRESENTE   /   " : " PRESENTI   /   ") +

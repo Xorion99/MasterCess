@@ -396,15 +396,23 @@ aside button {
 .hero:after {
   content: "";
   position: absolute;
-  inset: 0 0 0 54%;
-  background: url("/ball.svg") center/contain no-repeat;
+  inset: 0 0 0 50%;
+  clip-path: polygon(12% 0, 100% 0, 100% 100%, 0 100%);
+  background: #080d17 url("/mastercess.webp") center / contain no-repeat;
+  background-origin: content-box;
+  padding: 6px 2% 6px 6%;
+
   z-index: -1;
+}
+.hero small {
+  display: block;
+  max-width: 52%;
 }
 .hero button {
   color: white;
 }
 .hero h2 {
-  width: 70%;
+  width: 52%;
   margin: 8px 0;
 }
 .split,
