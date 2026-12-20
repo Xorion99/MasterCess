@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 560">
+<defs>
+<pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(22)"><circle cx="4" cy="4" r="2.4" fill="#0c1017"/></pattern>
+<clipPath id="disc"><circle cx="345" cy="247" r="161"/></clipPath>
+</defs>
+<g fill="#0c1017">
+<path d="M5 493 202 301 53 375 213 254 109 266 235 220 0 161 231 182 148 72 269 140 259 3 321 111 394 18 381 99 553 7 452 125 640 72 478 191 634 178 493 233 611 276 451 275 532 339 416 332 432 462 363 378 289 540 293 403 107 555 242 362Z"/>
+<path d="M50 449 245 281 77 400M169 531 331 348 221 484M6 337 228 253 69 327M345 531 377 371 373 455"/>
+</g>
+<path fill="#ef5350" d="M0 540 232 290 99 351 259 221 174 145 298 170 348 78 381 156 537 66 455 189 565 180 455 241 500 305 397 298 332 467 321 347 154 501 248 339Z"/>
+<path fill="#f5f2e9" d="M64 495 258 285 190 299 299 216 280 146 378 237 444 222 329 399 337 324 176 465 267 331Z"/>
+<g transform="rotate(-16 345 247)" stroke="#0c1017" stroke-width="9" stroke-linejoin="round">
+<circle cx="345" cy="247" r="161" fill="#f5f2e9" stroke-width="16"/>
+<g clip-path="url(#disc)">
+<path fill="#f8cd4a" d="M199 162Q252 74 357 86Q420 134 385 238L335 266Q369 142 199 162Z"/>
+<path fill="#ef5350" d="M183 226Q248 119 346 174Q356 212 335 266Q212 256 277 408L171 360Z"/>
+<path fill="#f8cd4a" d="M226 374Q182 240 335 266Q392 353 513 291L443 407 338 440Z"/>
+<path fill="#ef5350" d="M386 106Q500 201 335 266Q394 326 508 236L503 158Z"/>
+<path fill="none" d="M258 107Q377 115 380 205M191 296Q217 201 347 212M414 396Q282 386 283 270M474 142Q508 232 361 287M244 369Q230 304 262 282"/>
+<path stroke="none" fill="url(#dots)" d="M157 220Q248 475 479 273L526 204 515 441 179 473Z"/>
+<path stroke="none" fill="#0c1017" d="M181 264Q293 479 506 265L500 427 156 451Z" opacity=".35"/>
+<path stroke="#fff" stroke-width="12" stroke-linecap="round" fill="none" d="M224 172Q258 118 323 108M345 106l13 1"/>
+</g></g>
+<path fill="#fff" d="m520 33 8 41 39 8-39 9-8 43-9-43-40-9 40-8ZM153 240l6 23 25 6-25 5-6 28-5-28-25-5 25-6Z"/>
+</svg>
