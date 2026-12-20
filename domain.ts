@@ -87,3 +87,46 @@ if(useful){a.hero=hero;a.mvp=mvp}
 if(here)a.life=r.clown==='Vita'
 return {a,fines,credit,active,streak}}
 
+export type Entry={id:string,t:number,game:string,label:string,code:string,base:number,net:number,steps:ReturnType<typeof assess>['fines'][number]['steps'],food:boolean,void:boolean,paid:number,allocations:Record<string,number>}
+export function account(s:Season,uid:string){
+const o=s.open[uid],entries:Entry[]=[],results:Record<string,ReturnType<typeof assess>>={}
+let a=initial(),cash=o?.cash||0,rank=o?.rank||0,extra=o?.extra||0,timer=0
+if(o)a={...a,...o,best:o.streak,last:o.last||0,next:o.last?o.last+168*hour:0}
+const funds:{id:string,left:number}[]=[]
+const charge=(id:string,t:number,game:string,code:string,label:string,net:number,base=net,steps:Entry['steps']=[])=>{
+const e={id,t,game,code,label,net,base,steps,food:false,void:!!s.voids[id],paid:0,allocations:{}}
+entries.push(e);return e}
+if(o?.debt)charge(uid,o.at,'','OPEN','Residuo iniziale',o.debt)
+const balance=()=>entries.reduce((n,e)=>n+(e.food||e.void?0:e.net-e.paid),0)
+function allocate(){
+for(const e of entries)if(!e.food&&!e.void&&e.paid<e.net)for(const f of funds){
+const n=Math.min(f.left,e.net-e.paid);if(n){e.paid+=n;f.left-=n;e.allocations[f.id]=(e.allocations[f.id]||0)+n}}
+if(!balance())timer=0}
+const events=[...s.games.filter(g=>g.state==='Chiusa').map(g=>({t:g.t,g})),...s.payments.filter(p=>p.uid===uid).map(p=>({t:p.t,p})),...Object.entries(s.food).map(([id,t])=>({id,t}))].sort((a,b)=>a.t-b.t)
+for(const event of events){
+if('p'in event){
+const p=event.p,amount=p.amount+p.changes.reduce((n,c)=>n+c.delta,0)
+check(amount>=0);cash+=amount;funds.push({id:p.id,left:amount})
+}else if('id'in event){
+if(!event.id.includes(uid))continue
+const e=entries.find(x=>x.id===event.id)
+check(e&&e.code==='UNDER_NET'&&!e.paid&&e.net&&!e.food,'Saldo in cibo incompatibile')
+e.food=true;rank-=e.net
+}else{
+const {g}=event,p=g.rules.p
+const first=entries.find(e=>!e.food&&!e.void&&e.net>e.paid)
+if(first&&g.t-Math.max(timer,first.t)>=p.oreScatto*hour){
+const e=charge(g.id+':'+uid+':extra',g.t,g.id,'EXTRA','Maggiorazione',p.maggiorazione)
+timer=g.t;if(!e.void)extra+=e.net}
+if(g.rows[uid]){
+const result=assess(a,g.rows[uid],g.coach[uid],g.t,g.rules,g.hero===uid,g.mvp===uid,g.closed)
+results[g.id]=result;a=result.a
+for(const f of result.fines){charge(g.id+':'+uid+':'+f.id,g.t,g.id,f.code,f.label,f.net,f.base,f.steps);rank+=f.net}
+}}
+allocate()}
+const games=s.games.filter(g=>results[g.id]),count=(fn:(g:Game)=>boolean)=>games.filter(fn).length
+const stats={MVP:count(g=>g.mvp===uid),Eroe:count(g=>g.hero===uid),Pagliaccio:count(g=>!!g.rows[uid].clown),Ritardi:count(g=>!!g.rows[uid].arrival),Fedeltà:a.best,Multe:entries.filter(e=>!['EXTRA','OPEN'].includes(e.code)).length,Presenze:count(g=>g.rows[uid].status==='Presente')}
+return {uid,a,cash,rank,extra,entries,results,stats,total:games.length,debt:balance(),credit:funds.reduce((n,f)=>n+f.left,0),food:entries.reduce((n,e)=>n+(e.food?e.net:0),0)}}
+export function board(s:Season){return Object.keys(s.members).map(id=>account(s,id)).sort((a,b)=>a.rank-b.rank)}
+export type Account=ReturnType<typeof account>
+export function settlement(debt:number,n:number){check(n===debt&&n>0,'È necessario saldare l’intero debito corrente')}
