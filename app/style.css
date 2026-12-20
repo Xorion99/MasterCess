@@ -750,3 +750,42 @@ body:has(.picker[open]) {
     padding-bottom: calc(20px + env(safe-area-inset-bottom));
   }
 }
+.delayOptions {
+  margin: 14px 0;
+}
+.delayOptions legend {
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.delayOptions label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  margin-bottom: 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.delayOptions label:has(:checked) {
+  border-color: var(--gold);
+  background: #302917;
+  color: var(--gold);
+}
+.delayOptions input {
+  width: 20px;
+  min-height: 20px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--gold);
+}
+.delayOptions small {
+  display: block;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.delayOptions strong {
+  margin-left: auto;
+  white-space: nowrap;
+}

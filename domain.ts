@@ -105,7 +105,36 @@ export const defaults: Rules = {
   clock: "21:30",
 };
 export const order = ["Immunità", "Eroe", "Vita", "Credito"];
+export function lateBands(p: Rules["p"]) {
+  return {
+    tolerance: {
+      label: "In tolleranza",
+      range: "Entro " + p.tolleranza + " min",
+      price: 0,
+      max: p.tolleranza,
+    },
+    mild: {
+      label: "Ritardo lieve",
+      range: p.tolleranza + 1 + "–" + p.secondaFascia + " min",
+      price: p.lieve,
+      max: p.secondaFascia,
+    },
+    medium: {
+      label: "Ritardo medio",
+      range: p.secondaFascia + 1 + "–" + p.terzaFascia + " min",
+      price: p.medio,
+      max: p.terzaFascia,
+    },
+    severe: {
+      label: "Ritardo importante",
+      range: "Da " + (p.terzaFascia + 1) + " min",
+      price: p.grave,
+      max: Infinity,
+    },
+  };
+}
 export const row = z.object({
+  lateBand: z.enum(["tolerance", "mild", "medium", "severe"]).optional(),
   poll: z.enum(["Ignoto", "Confermato", "Assente", "Nessuna risposta"]),
   status: z.enum(["In attesa", "Presente", "Assente"]),
   notice: time.optional(),
@@ -250,11 +279,19 @@ export function assess(
   const p = rule.p,
     a = { ...old },
     here = r.status === "Presente";
+  check(!r.lateBand || !r.arrival, "Specifica solo la fascia di ritardo");
+  const band = r.lateBand ? lateBands(p)[r.lateBand] : undefined;
+  if (band && r.notice && r.noticeFor !== "Assenza")
+    check(
+      r.notice < t + (band.max + 1) * 60000,
+      "Avviso successivo alla fascia di ritardo",
+    );
   check(r.status !== "In attesa", "Completa le presenze");
   check(
     here ||
       (!r.events.length &&
         !r.arrival &&
+        !band &&
         !r.clown &&
         !hero &&
         !mvp &&
@@ -300,20 +337,18 @@ export function assess(
   }
   const minutes = Math.floor(((r.arrival || t) - t) / 60000);
   const late =
-    minutes <= p.tolleranza
+    band?.price ??
+    (minutes <= p.tolleranza
       ? 0
       : minutes <= p.secondaFascia
         ? p.lieve
         : minutes <= p.terzaFascia
           ? p.medio
-          : p.grave;
+          : p.grave);
   const unknown =
     !here && !coach && ["Ignoto", "Nessuna risposta"].includes(r.poll);
   if (unknown)
-    check(
-      r.decision && r.reason?.trim(),
-      "Decidi e motiva l’assenza senza risposta",
-    );
+    check(r.decision, "Scegli se applicare la tariffa per l’assenza");
   const base = here
     ? late
     : !coach &&
@@ -321,11 +356,11 @@ export function assess(
           (unknown && r.decision === "Applica tariffa"))
       ? p.assenza
       : 0;
-  if (base || r.arrival) {
+  if (base || r.arrival || band) {
     const f = fine(
       "auto",
       here ? "LATE" : "ABSENCE",
-      here ? "Ritardo" : "Assenza",
+      here ? (band?.label ?? "Ritardo") : "Assenza",
       base,
     );
     if (
@@ -573,7 +608,7 @@ export function account(s: Season, uid: string) {
     MVP: (o?.mvpCount ?? 0) + count((g) => g.mvp === uid),
     Eroe: (o?.heroCount ?? 0) + count((g) => g.hero === uid),
     Pagliaccio: (o?.clownCount ?? 0) + count((g) => !!g.rows[uid].clown),
-    Ritardi: count((g) => !!g.rows[uid].arrival),
+    Ritardi: count((g) => !!(g.rows[uid].arrival || g.rows[uid].lateBand)),
     Fedeltà: a.best,
     Multe: entries.filter((e) => !["EXTRA", "OPEN"].includes(e.code)).length,
     Presenze: count((g) => g.rows[uid].status === "Presente"),

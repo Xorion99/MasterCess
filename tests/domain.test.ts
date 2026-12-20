@@ -335,3 +335,38 @@ test("Notifiche di fedeltà solo alla chiusura, una per traguardo e senza storic
   s.games[2].rows = { u: abs };
   expect(notices().map((x) => x.net)).toEqual([4, 8]);
 });
+test("Fasce senza orari inventati, jolly e tariffe della sessione", () => {
+  for (const [lateBand, value] of [
+    ["tolerance", 0],
+    ["mild", 100],
+    ["medium", 200],
+    ["severe", 300],
+  ] as const)
+    expect(net(run({ lateBand }))).toEqual([value]);
+  expect(net(run({ lateBand: "medium", notice: t - hour }))).toEqual([100]);
+  expect(net(run({ lateBand: "severe", notice: t - 3 * hour }))).toEqual([0]);
+  expect(
+    net(run({ lateBand: "severe", notice: t - 3 * hour }, {}, true)),
+  ).toEqual([300]);
+  expect(() => run({ lateBand: "medium", notice: t + 16 * 60000 })).toThrow();
+  expect(() => run({ ...abs, lateBand: "mild" })).toThrow();
+  expect(() => run({ lateBand: "mild", arrival: t + 600000 })).toThrow();
+  const s = season();
+  s.games = s.games.slice(0, 1);
+  s.games[0].rows.u = { ...present, lateBand: "medium" };
+  s.games[0].rules = { ...defaults, p: { ...defaults.p, medio: 225 } };
+  expect(account(s, "u")).toMatchObject({ debt: 225, stats: { Ritardi: 1 } });
+});
+test("Assenza senza motivo con decisione esplicita", () => {
+  expect(net(run({ ...abs, poll: "Ignoto", decision: "Esente" }))).toEqual([]);
+  expect(
+    net(
+      run({
+        ...abs,
+        poll: "Nessuna risposta",
+        decision: "Applica tariffa",
+        reason: "",
+      }),
+    ),
+  ).toEqual([300]);
+});

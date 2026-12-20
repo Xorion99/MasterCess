@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  lateBands,
   assess,
   initial,
   money,
@@ -113,7 +114,10 @@ export function Live({
       const scope = key === "late" ? "Ritardo" : "Assenza";
       if (row.noticeFor !== scope) row.notice = undefined;
       row.noticeFor = scope;
-      if (key === "absent") row.arrival = undefined;
+      if (key === "absent") {
+        row.arrival = undefined;
+        row.lateBand = undefined;
+      }
     }
     update(row);
   }
@@ -323,6 +327,7 @@ export function Live({
           live &&
           !abs &&
           !x.arrival &&
+          !x.lateBand &&
           !x.events.length &&
           !x.clown &&
           !x.phrase &&
@@ -337,20 +342,26 @@ export function Live({
             {!live && <button onClick={() => open("poll", u)}>{x.poll}</button>}
             {live && (
               <div className="row">
-                {(abs || x.arrival) && (
+                {(abs || x.lateBand || x.arrival) && (
                   <button onClick={() => open(abs ? "absent" : "late", u)}>
                     {abs
                       ? "Assente"
-                      : "Ritardo " + local(x.arrival!).toFormat("HH:mm")}
+                      : x.lateBand
+                        ? lateBands(g.rules.p)[x.lateBand].label
+                        : "Ritardo " + local(x.arrival!).toFormat("HH:mm")}
                   </button>
                 )}
-                {(abs || x.arrival || x.status === "In attesa") && (
+                {(abs ||
+                  x.lateBand ||
+                  x.arrival ||
+                  x.status === "In attesa") && (
                   <button
                     onClick={() =>
                       replace(u, {
                         ...x,
                         status: "Presente",
                         arrival: undefined,
+                        lateBand: undefined,
                         notice: undefined,
                         noticeFor: undefined,
                         decision: undefined,
@@ -523,9 +534,9 @@ export function Live({
                         "Applica tariffa",
                       ])}
                       <label>
-                        Motivo
+                        Motivo · facoltativo
                         <input
-                          required
+                          maxLength={300}
                           value={r.reason || ""}
                           onChange={(e) => patch({ reason: e.target.value })}
                         />
@@ -533,22 +544,37 @@ export function Live({
                     </>
                   )}
                   {mode === "late" && (
-                    <label>
-                      Arrivo
-                      <input
-                        type="datetime-local"
-                        required
-                        min={dt(g.t)}
-                        value={r.arrival ? dt(r.arrival) : ""}
-                        onChange={(e) =>
-                          patch({
-                            arrival: e.target.value
-                              ? stamp(e.target.value)
-                              : undefined,
-                          })
-                        }
-                      />
-                    </label>
+                    <fieldset className="delayOptions">
+                      <legend>Ritardo dall’inizio · importo base</legend>
+                      {r.arrival && (
+                        <p>
+                          Arrivo registrato alle{" "}
+                          {local(r.arrival).toFormat("HH:mm")}. Seleziona una
+                          fascia solo per sostituirlo.
+                        </p>
+                      )}
+                      {Object.entries(lateBands(g.rules.p)).map(([key, b]) => (
+                        <label key={key}>
+                          <input
+                            type="radio"
+                            name="lateBand"
+                            required={!r.arrival}
+                            checked={r.lateBand === key}
+                            onChange={() =>
+                              patch({
+                                lateBand: key as Row["lateBand"],
+                                arrival: undefined,
+                              })
+                            }
+                          />
+                          <span>
+                            {b.label}
+                            <small>{b.range}</small>
+                          </span>
+                          <strong>{money(b.price)}</strong>
+                        </label>
+                      ))}
+                    </fieldset>
                   )}
                   {["late", "absent", "poll"].includes(mode) && (
                     <label>
@@ -625,17 +651,19 @@ export function Live({
                       </button>
                     </>
                   )}
-                  {estimate && ["absent", "late", "bonus"].includes(mode) && (
-                    <p>
-                      Totale provvisorio ·{" "}
-                      {money(estimate.fines.reduce((n, f) => n + f.net, 0))} ·{" "}
-                      {estimate.active.join(", ")}{" "}
-                      {!coach &&
-                        (prev.next <= g.t
-                          ? " · Jolly disponibile"
-                          : " · Jolly usato")}
-                    </p>
-                  )}
+                  {estimate &&
+                    (mode !== "late" || r.lateBand || r.arrival) &&
+                    ["absent", "late", "bonus"].includes(mode) && (
+                      <p>
+                        Totale provvisorio ·{" "}
+                        {money(estimate.fines.reduce((n, f) => n + f.net, 0))} ·{" "}
+                        {estimate.active.join(", ")}{" "}
+                        {!coach &&
+                          (prev.next <= g.t
+                            ? " · Jolly disponibile"
+                            : " · Jolly usato")}
+                      </p>
+                    )}
                 </>
               )}
               <button className="primary wide" type="submit">

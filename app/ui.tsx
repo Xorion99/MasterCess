@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import {
+  lateBands,
   local,
   stamp,
   when,
@@ -292,6 +293,7 @@ export function Summary({
               </div>
               <p>
                 {r.poll} {r.reason}{" "}
+                {r.lateBand && " · " + lateBands(g.rules.p)[r.lateBand].range}{" "}
                 {r.arrival && " · Arrivo " + when(r.arrival)}{" "}
                 {r.notice &&
                   " · Avviso " +

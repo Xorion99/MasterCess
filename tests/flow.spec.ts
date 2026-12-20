@@ -87,15 +87,18 @@ test("Accesso, sessione, pagamento, ranking e nuovo login", async ({
       await page.screenshot({ path: "/tmp/field-actions.png", fullPage: true });
       await click("Assenza");
       await choose();
-      await page.getByLabel("Sondaggio WhatsApp").selectOption("Confermato");
+      await page.getByLabel("Decisione").selectOption("Esente");
       await click("Conferma");
       await expect(page.getByText("0/1 presenti")).toBeVisible();
       await click("Segna presente puntuale");
       await click("Ritardo");
       await choose();
-      const arrival = page.getByLabel("Arrivo", { exact: true });
-      await arrival.fill(dt(now + 600000));
+      await expect(page.getByRole("radio")).toHaveCount(4);
+      await page.getByRole("radio", { name: /Ritardo medio/ }).check();
+      await expect(page.getByRole("dialog")).toContainText("2,00");
+      await page.screenshot({ path: "/tmp/late-options.png" });
       await click("Conferma");
+      await expect(button("Ritardo medio")).toBeVisible();
       await click("Segna presente puntuale");
       for (const award of ["MVP", "Eroe"]) {
         await click(award);
