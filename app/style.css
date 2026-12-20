@@ -170,8 +170,8 @@ footer {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: var(--gold);
-  color: var(--ink);
+  background: #080d17;
+  color: var(--gold);
   clip-path: polygon(0 0, 100% 0, 89% 100%, 0 100%);
 }
 .poster:before,
@@ -197,28 +197,13 @@ footer {
   border-left: 2px solid;
   padding-left: 9px;
 }
-.poster .brand {
-  position: absolute;
-  top: 12%;
-  left: 7%;
-  font-size: min(11.9vw, 16vh);
-  transform: rotate(-6deg) skew(-9deg);
-  color: var(--paper);
-  -webkit-text-stroke: 0.035em var(--ink);
-  paint-order: stroke fill;
-  text-shadow: 0.045em 0.055em var(--ink);
-}
-.poster .brand i {
-  color: var(--red);
-}
 .poster img {
   position: absolute;
-  width: 95%;
-  height: 68%;
+  width: 84%;
+  height: 66%;
   object-fit: contain;
-  top: 21%;
-  left: -4%;
-  transform: rotate(-4deg);
+  top: 11%;
+  left: 5%;
 }
 .slogan {
   position: absolute;
@@ -476,27 +461,15 @@ aside button {
     height: clamp(205px, 34svh, 350px);
     clip-path: polygon(0 0, 100% 0, 100% 91%, 0 100%);
   }
-  .poster .brand {
-    top: 26%;
-    font-size: 13vw;
-    left: 5%;
-  }
   .poster img {
-    width: 53%;
-    height: 90%;
-    left: 53%;
-    top: 14%;
+    width: 96%;
+    height: 92%;
+    top: 2%;
+    left: 2%;
   }
-  .mast {
-    left: 5%;
-    top: 10%;
-    font-size: 10px;
-  }
-  .slogan {
-    bottom: 24%;
-    font-size: clamp(18px, 4.7vw, 29px);
-    left: 5%;
-    padding: 4px 9px;
+  .poster .mast,
+  .poster .slogan {
+    display: none;
   }
   .login {
     width: 88%;
@@ -788,4 +761,53 @@ body:has(.picker[open]) {
 .delayOptions strong {
   margin-left: auto;
   white-space: nowrap;
+}
+.notesLink {
+  color: var(--gold);
+  font:
+    600 14px/1.4 "Inter Variable",
+    sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  background: transparent;
+  border: 0;
+  padding: 10px 0;
+}
+dialog.notes {
+  margin: auto;
+  width: min(92vw, 580px);
+  max-height: 85svh;
+  padding: 0 22px 24px;
+  background: var(--surface);
+  color: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--gold);
+  border-radius: 12px;
+  font:
+    500 16px/1.6 "Inter Variable",
+    sans-serif;
+  text-align: left;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.notes::backdrop {
+  background: #03060bd9;
+}
+dialog.notes form {
+  position: sticky;
+  top: 0;
+  display: flex;
+  justify-content: flex-end;
+  background: var(--surface);
+  padding: 10px 0;
+  margin: 0;
+}
+dialog.notes h3 {
+  margin-top: 20px;
+  color: var(--gold);
+}
+dialog.notes p {
+  margin: 10px 0;
+  font-size: 15px;
+  color: var(--paper);
 }

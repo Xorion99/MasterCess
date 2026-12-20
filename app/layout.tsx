@@ -5,6 +5,7 @@ export const metadata = {
   title: "MasterCess · Masterball",
   description: "Il gruppo intermedio maschile di beach volley",
   robots: { index: false, follow: false },
+  icons: { icon: "/192.png?v=2", apple: "/180.png" },
   manifest: "/manifest.webmanifest",
 };
 export const viewport = { themeColor: "#0c1017", viewportFit: "cover" };

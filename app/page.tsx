@@ -61,9 +61,60 @@ function parseMoney(v: string) {
 }
 function Brand() {
   return (
-    <strong className="brand">
-      MASTER<i>CESS</i>
-    </strong>
+    <img src="/mastercess.webp" alt="MasterCess" width="108" height="72" />
+  );
+}
+function Notes() {
+  const ref = useRef<HTMLDialogElement>(null);
+  return (
+    <>
+      <button
+        type="button"
+        className="notesLink"
+        onClick={() => ref.current?.showModal()}
+      >
+        Cookie e note d’uso
+      </button>
+      <dialog className="notes" ref={ref} aria-labelledby="notes-title">
+        <form method="dialog">
+          <button>Chiudi</button>
+        </form>
+        <h2 id="notes-title">Cookie e note d’uso</h2>
+        <h3>Accesso dal dispositivo</h3>
+        <p>
+          MasterCess usa il cookie tecnico <code>mc</code> per riconoscere la
+          tua sessione. Contiene un identificativo casuale e dura 90 giorni. Se
+          usi l’app dopo almeno 24 ore dall’emissione, la sessione si rinnova
+          per altri 90 giorni.
+        </p>
+        <p>
+          Per rimuoverlo scegli Esci nel Profilo o cancella i dati del sito nel
+          browser. Se blocchi i cookie, non potrai mantenere l’accesso. L’app
+          non usa cookie pubblicitari o di profilazione.
+        </p>
+        <h3>Dentro la squadra</h3>
+        <p>
+          Profili, presenze, premi, classifiche e movimenti di cassa sono
+          condivisi nel gruppo secondo i permessi di ciascuno. Tieni privati PIN
+          e codici di attivazione. Prima di inoltrare foto o resoconti fuori dal
+          gruppo, chiedi il permesso alle persone coinvolte.
+        </p>
+        <h3>Premi e cassa</h3>
+        <p>
+          Riconoscimenti e penitenze fanno parte del gioco e vanno usati nel
+          rispetto di tutti. La cassa registra gli importi comunicati dalla
+          squadra. L’app non trasferisce denaro né emette ricevute fiscali.
+        </p>
+        <p>
+          Per correggere una registrazione o chiedere informazioni sui tuoi
+          dati, contatta in privato un amministratore della squadra.
+        </p>
+        <p>
+          MasterCess è un progetto indipendente del gruppo. La presenza del
+          marchio Wilson sul pallone non indica una sponsorizzazione.
+        </p>
+      </dialog>
+    </>
   );
 }
 async function api(b: Record<string, unknown>, file?: File) {
@@ -90,7 +141,7 @@ function Login({ login }: { login: (b: Record<string, unknown>) => void }) {
           <Volleyball /> MASTERBALL <span>BEACH VOLLEY</span>
         </div>
         <Brand />
-        <img src="/ball.svg" alt="" />
+
         <div className="slogan">
           Si gioca. Si ride.
           <br />
@@ -155,7 +206,11 @@ function Login({ login }: { login: (b: Record<string, unknown>) => void }) {
         <button className="link" onClick={() => toggle(!activate)}>
           {activate ? "Torna al login" : "Primo accesso? Attiva account"}
         </button>
-        <footer>MASTERBALL / INTERMEDIO MASCHILE</footer>
+        <footer>
+          MASTERBALL / INTERMEDIO MASCHILE
+          <br />
+          <Notes />
+        </footer>
       </div>
     </main>
   );
@@ -1039,6 +1094,7 @@ export default function App() {
                   {page === "Profilo" && (
                     <>
                       <Name m={me} />
+                      <Notes />
                       <button
                         onClick={() =>
                           act({

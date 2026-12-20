@@ -49,6 +49,9 @@ test("Accesso, sessione, pagamento, ranking e nuovo login", async ({
   page.on("pageerror", (err) => console.log(err.message));
   await page.goto("/");
   await expect(button("Entra")).toBeEnabled();
+  await click("Cookie e note d’uso");
+  await expect(page.getByRole("dialog")).toContainText("90 giorni");
+  await click("Chiudi");
   for (const width of [320, 375, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     expect(
@@ -170,6 +173,9 @@ test("Accesso, sessione, pagamento, ranking e nuovo login", async ({
     "1,50",
   );
   await click("Profilo");
+  await click("Cookie e note d’uso");
+  await expect(page.getByRole("dialog")).toContainText("Premi e cassa");
+  await page.keyboard.press("Escape");
   await click("Esci");
   await fill("name", name);
   await fill("pin", "01234");
