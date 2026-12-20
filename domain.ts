@@ -5,7 +5,7 @@ export const local=(t:number)=>DateTime.fromMillis(t,{zone})
 export const stamp=(v:string)=>DateTime.fromISO(v,{zone}).toMillis()
 export const when=(t:number)=>local(t).setLocale('it').toFormat('ccc dd LLL yyyy · HH:mm')
 export const money=(c:number)=>(c/100).toLocaleString('it-IT',{style:'currency',currency:'EUR'})
-export function check(value:unknown,message='Dati non validi'):asserts value{if(!value)throw Error(message)}
+export function check(value:unknown,message='Dati non validi'):asserts value{if(!value)throw Object.assign(Error(message),{name:'RuleError'})}
 const cents=z.int().min(0).max(10000000),positive=z.int().positive().max(10000),time=z.int().positive().max(4102444800000)
 export const name=z.string().trim().min(2).max(50)
 const kind=z.object({label:name,description:z.string().max(300),price:cents,coach:z.boolean(),challenge:z.boolean(),active:z.boolean()})
@@ -31,7 +31,7 @@ export type Draft=z.infer<typeof draft>
 export type Game=Draft&{id:string,t:number,state:'Prevista'|'Live'|'Chiusa'|'Annullata',key?:string,manual?:boolean,history?:boolean,coach:Record<string,boolean>,rules:Rules,closed?:number,reason?:string}
 export const opening=z.object({cash:cents,debt:cents,rank:cents,extra:cents,at:time,cut:time,last:time.optional(),streak:z.int().min(0).max(11),hero:z.boolean(),mvp:z.boolean(),life:z.boolean()})
 export type Member={id:string,name:string,active:boolean,coach:boolean,admin:boolean,photo:string|null,since:number}
-export type Season={id:string,name:string,start:number,end:number,members:Record<string,Member>,games:Game[],open:Record<string,z.infer<typeof opening>>,payments:{id:string,uid:string,t:number,amount:number,by:string,changes:{delta:number,reason:string,by:string,t:number}[]}[],food:Record<string,number>,voids:Record<string,string>,global?:{amount:number,note:string},final?:{king:string,shit:string,dinner:string}}
+export type Season={id:string,name:string,start:number,end:number,members:Record<string,Member>,games:Game[],open:Record<string,z.infer<typeof opening>>,payments:{id:string,uid:string,t:number,amount:number,by:string,changes:{delta:number,reason:string,by:string,t:number}[]}[],food:Record<string,number>,voids:Record<string,string>,global?:{amount:number,note:string},selection?:{king:string,shit:string,dinner:string},final?:{king:string,shit:string,dinner:string}}
 export function calendar(s:Season,r:Rules,now:number){
 const list:number[]=[]
 for(let day=local(Math.max(now,s.start)).startOf('day');day.toMillis()<=Math.min(s.end,now+56*24*hour);day=day.plus({days:1})){
