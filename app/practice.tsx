@@ -20,9 +20,7 @@ function nextGame(s: Season, rules: Rules, from: number): Game {
     rules,
     state: "Live",
     t: from,
-    rows: Object.fromEntries(
-      players.map((m) => [m.id, { ...blank(), status: "Presente" }]),
-    ),
+    rows: Object.fromEntries(players.map((m) => [m.id, blank()])),
     coach: Object.fromEntries(players.map((m) => [m.id, m.coach])),
     hero: "",
     mvp: "",

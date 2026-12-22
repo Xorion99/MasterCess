@@ -309,13 +309,17 @@ test("Riconoscimenti storici cumulativi senza bonus, assenze o multe aggiuntive"
     stats: { MVP: 3, Eroe: 1, Pagliaccio: 1 },
   });
 });
-test("Avvio automatico rispetta le assenze già dichiarate e non inventa risposte", () => {
+test("Avvio con tutti assenti anche se confermati, senza sovrascrivere presenze salvate", () => {
   const rows = startRows({
     u: blank(),
     v: { ...blank(), poll: "Assente" },
     w: abs,
+    x: { ...blank(), poll: "Confermato" },
+    y: { ...blank(), status: "Presente", lateBand: "medium" },
   });
-  expect(rows.u).toMatchObject({ status: "Presente", poll: "Ignoto" });
+  expect(rows.x).toMatchObject({ status: "Assente", poll: "Confermato" });
+  expect(rows.y).toMatchObject({ status: "Presente", lateBand: "medium" });
+  expect(rows.u).toMatchObject({ status: "Assente", poll: "Ignoto" });
   expect(rows.v.status).toBe("Assente");
   expect(rows.w.status).toBe("Assente");
 });

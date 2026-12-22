@@ -819,3 +819,29 @@ dialog.notes p {
   font-size: 15px;
   color: var(--paper);
 }
+.attendanceRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.attendanceRow input[type="checkbox"] {
+  width: 23px;
+  height: 23px;
+  flex-shrink: 0;
+  accent-color: var(--gold);
+}
+.attendanceFooter {
+  position: sticky;
+  bottom: -20px;
+  background: var(--surface);
+  display: grid;
+  gap: 8px;
+  padding: 12px 0 20px;
+  border-top: 1px solid var(--line);
+}
+.attendanceFooter .primary {
+  position: static;
+}

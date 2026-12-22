@@ -144,6 +144,13 @@ export async function change(
     const [m] =
       await q`insert into members(name,admin,coach,since) values(${a.name},${a.admin},${a.coach},${new Date(a.since || now)}) returning id`;
     code = await issue(q, m.id, true);
+  } else if (k === "reinvite") {
+    check(uid && member?.active);
+    const [pending] =
+      await q`select id from members where id=${uid} and active and pin is null for update`;
+    check(pending, "Account già attivato. Aggiorna la pagina.");
+    await q`delete from tokens where uid=${uid} and invite`;
+    code = await issue(q, uid, true);
   } else if (k === "reset" || k === "revoke") {
     check(member && uid);
     await q`delete from tokens where uid=${uid}`;

@@ -131,8 +131,68 @@ async function api(b: Record<string, unknown>, file?: File) {
   if (!res.ok) throw Object.assign(Error(data.error), { status: res.status });
   return data;
 }
+function ShareInvite({ code }: { code: string }) {
+  const [status, setStatus] = useState("");
+  const link = location.origin + "/#invito=" + code;
+  const message =
+    "Attiva il tuo account MasterCess e scegli il PIN. Link personale valido 48 ore dalla creazione. Non inoltrarlo. " +
+    link;
+  return (
+    <>
+      <h3>Invito personale · 48 ore</h3>
+      <p>Invialo solo al destinatario. Copialo prima di chiudere.</p>
+      <input
+        aria-label="Link di invito"
+        readOnly
+        value={link}
+        onFocus={(e) => e.currentTarget.select()}
+      />
+      <button
+        className="primary"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(link);
+            setStatus("Link copiato");
+          } catch {
+            setStatus("Seleziona il link e copialo manualmente.");
+          }
+        }}
+      >
+        Copia link di invito
+      </button>
+      <button
+        onClick={() =>
+          window.open(
+            "https://wa.me/?text=" + encodeURIComponent(message),
+            "_blank",
+            "noopener,noreferrer",
+          )
+        }
+      >
+        Invia su WhatsApp
+      </button>
+      <p role="status">{status}</p>
+      <details>
+        <summary>Codice privato · 48 ore</summary>
+        <pre>{code}</pre>
+      </details>
+    </>
+  );
+}
+
 function Login({ login }: { login: (b: Record<string, unknown>) => void }) {
-  const [activate, toggle] = useState(false),
+  const [initialCode] = useState(
+    () => window.location.hash.match(/^#invito=([a-f0-9]{64})$/)?.[1] ?? "",
+  );
+  useEffect(() => {
+    if (initialCode)
+      history.replaceState(
+        history.state,
+        "",
+        location.pathname + location.search,
+      );
+  }, [initialCode]);
+  const [activate, toggle] = useState(Boolean(initialCode)),
     [show, reveal] = useState(false);
   return (
     <main className="cover">
@@ -171,6 +231,7 @@ function Login({ login }: { login: (b: Record<string, unknown>) => void }) {
           <Field
             label={activate ? "Codice di attivazione" : "Nome"}
             k={activate ? "code" : "name"}
+            value={activate ? initialCode : undefined}
           />
           <label>
             PIN {activate ? "· 4–8 cifre" : ""}
@@ -395,7 +456,10 @@ export default function App() {
         return;
       }
       show(undefined);
-      if (result.code) invite(result.code);
+      if (result.code) {
+        invite(result.code);
+        window.scrollTo(0, 0);
+      } else if (cmd.action === "revoke" || cmd.action === "edit") invite("");
       if (cmd.action === "logout") {
         set(undefined);
         invite("");
@@ -554,7 +618,7 @@ export default function App() {
             <main className="app">
               {code && (
                 <section>
-                  Codice privato · 48 ore<pre>{code}</pre>
+                  <ShareInvite key={code} code={code} />
                   <button onClick={() => invite("")}>
                     Ho consegnato il codice
                   </button>

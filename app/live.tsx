@@ -56,7 +56,7 @@ export function Live({
     live = g.state !== "Prevista",
     types = g.rules.types;
   const [draft, set] = useState<Draft>(() => ({
-    rows: live && !closed && !g.history ? startRows(g.rows) : g.rows,
+    rows: live && !closed ? startRows(g.rows) : g.rows,
     hero: g.hero,
     mvp: g.mvp,
   }));
@@ -114,6 +114,10 @@ export function Live({
       const scope = key === "late" ? "Ritardo" : "Assenza";
       if (row.noticeFor !== scope) row.notice = undefined;
       row.noticeFor = scope;
+      if (key === "late") {
+        row.decision = undefined;
+        row.reason = undefined;
+      }
       if (key === "absent") {
         row.arrival = undefined;
         row.lateBand = undefined;
@@ -134,16 +138,64 @@ export function Live({
   function replace(u: string, row: Row) {
     set({ ...draft, rows: { ...rows, [u]: row } });
   }
+  const attendance = useRef<HTMLDialogElement>(null);
+  const [checked, mark] = useState<string[]>([]);
+  function hasActions(u: string) {
+    return Boolean(
+      rows[u].events.length ||
+      rows[u].phrase ||
+      rows[u].clown ||
+      draft.hero === u ||
+      draft.mvp === u,
+    );
+  }
+  const absences = useRef<HTMLDialogElement>(null);
+  const [unreported, selectUnreported] = useState<string[]>([]);
+  const absentPlayers = ids.filter(
+    (u) => rows[u].status === "Assente" && !g.coach[u],
+  );
+  const needsDecision = (u: string) =>
+    ["Ignoto", "Nessuna risposta"].includes(rows[u].poll);
+  const selectable = absentPlayers.filter(
+    (u) => needsDecision(u) && !rows[u].notice,
+  );
+  function confirmAbsences() {
+    const next = { ...rows };
+    for (const u of selectable) {
+      next[u] = {
+        ...rows[u],
+        decision: unreported.includes(u) ? "Applica tariffa" : "Esente",
+      };
+    }
+    set({ ...draft, rows: next });
+    absences.current?.close();
+  }
+  function confirmAttendance() {
+    const next = { ...rows };
+    for (const u of ids) {
+      const row = rows[u];
+      const status = checked.includes(u) ? "Presente" : "Assente";
+      if (row.status !== status) {
+        const keepNotice =
+          row.noticeFor === (status === "Presente" ? "Ritardo" : "Assenza");
+        next[u] = {
+          ...row,
+          status,
+          arrival: undefined,
+          lateBand: undefined,
+          decision: undefined,
+          reason: undefined,
+          notice: keepNotice ? row.notice : undefined,
+          noticeFor: keepNotice ? row.noticeFor : undefined,
+        };
+      }
+    }
+    set({ ...draft, rows: next });
+    attendance.current?.close();
+  }
   function apply() {
     if (!id) return;
-    if (
-      mode === "absent" &&
-      (rows[id].events.length ||
-        rows[id].phrase ||
-        rows[id].clown ||
-        draft.hero === id ||
-        draft.mvp === id)
-    ) {
+    if (mode === "absent" && hasActions(id)) {
       alert(
         "Rimuovi prima premi, valutazioni e multe di gioco di questo partecipante.",
       );
@@ -187,7 +239,20 @@ export function Live({
       {
         action: closed ? "correct" : close ? "close" : "draft",
         game: g.id,
-        data: draft,
+        data: {
+          ...draft,
+          rows: Object.fromEntries(
+            ids.map((u) => {
+              const row = rows[u];
+              return [
+                u,
+                absentPlayers.includes(u) && needsDecision(u) && !row.decision
+                  ? { ...row, decision: "Esente" }
+                  : row,
+              ];
+            }),
+          ),
+        },
         reason: reason || undefined,
       },
       close,
@@ -263,10 +328,145 @@ export function Live({
               {present.length}/{ids.length} presenti
             </b>
           </div>
+          <button
+            type="button"
+            className="primary wide"
+            onClick={() => {
+              mark(present);
+              attendance.current?.showModal();
+              if (attendance.current) attendance.current.scrollTop = 0;
+            }}
+          >
+            <ClipboardList size={20} /> Presenze
+          </button>
+          <dialog
+            className="picker"
+            ref={attendance}
+            aria-labelledby="attendance-title"
+          >
+            <div className="line">
+              <h3 id="attendance-title">Presenze</h3>
+              <button
+                aria-label="Annulla"
+                onClick={() => attendance.current?.close()}
+              >
+                <X />
+              </button>
+            </div>
+            <p>Spunta chi è in campo. Chi resta senza spunta è assente.</p>
+            {ids.map((u) => (
+              <label className="attendanceRow" key={u}>
+                <input
+                  type="checkbox"
+                  checked={checked.includes(u)}
+                  disabled={hasActions(u)}
+                  onChange={(e) =>
+                    mark(
+                      e.target.checked
+                        ? [...checked, u]
+                        : checked.filter((x) => x !== u),
+                    )
+                  }
+                />
+                <span>
+                  <Name m={s.members[u]} />
+                  {hasActions(u) ? (
+                    <small>
+                      Rimuovi prima premi, valutazioni e multe di gioco.
+                    </small>
+                  ) : rows[u].lateBand || rows[u].arrival ? (
+                    <small>Ritardo registrato</small>
+                  ) : rows[u].poll === "Confermato" ? (
+                    <small>Confermato al sondaggio</small>
+                  ) : null}
+                </span>
+              </label>
+            ))}
+            <div className="attendanceFooter">
+              <strong aria-live="polite">
+                {checked.length} presenti · {ids.length - checked.length}{" "}
+                assenti
+              </strong>
+              <button className="primary wide" onClick={confirmAttendance}>
+                Conferma presenze
+              </button>
+            </div>
+          </dialog>
           <div className="grid2 exceptions">
+            <button
+              className="actionTile"
+              onClick={() => {
+                selectUnreported(
+                  selectable.filter(
+                    (u) => rows[u].decision === "Applica tariffa",
+                  ),
+                );
+                absences.current?.showModal();
+                if (absences.current) absences.current.scrollTop = 0;
+              }}
+            >
+              <UserMinus />
+              <span>Assenze non comunicate</span>
+            </button>
             {tile("late")}
-            {tile("absent")}
           </div>
+          <dialog
+            className="picker"
+            ref={absences}
+            aria-labelledby="absences-title"
+          >
+            <div className="line">
+              <h3 id="absences-title">Assenze non comunicate</h3>
+              <button
+                aria-label="Annulla"
+                onClick={() => absences.current?.close()}
+              >
+                <X />
+              </button>
+            </div>
+            {selectable.length ? (
+              <p>
+                Spunta chi non ha avvisato. Tariffa base{" "}
+                {money(g.rules.p.assenza)}. Chi lasci senza spunta è esente.
+              </p>
+            ) : (
+              <p>Nessuna assenza da segnalare.</p>
+            )}
+            {absentPlayers.map((u) =>
+              selectable.includes(u) ? (
+                <label className="attendanceRow" key={u}>
+                  <input
+                    type="checkbox"
+                    checked={unreported.includes(u)}
+                    onChange={(e) =>
+                      selectUnreported(
+                        e.target.checked
+                          ? [...unreported, u]
+                          : unreported.filter((x) => x !== u),
+                      )
+                    }
+                  />
+                  <Name m={s.members[u]} />
+                </label>
+              ) : (
+                <p key={u}>
+                  <Name m={s.members[u]} />
+                  <small>
+                    {rows[u].notice
+                      ? "Avviso registrato · vedi riepilogo"
+                      : rows[u].poll === "Confermato"
+                        ? "Presenza confermata al sondaggio · tariffa automatica"
+                        : "Assenza comunicata · esente"}
+                  </small>
+                </p>
+              ),
+            )}
+            {selectable.length > 0 && (
+              <button className="primary wide" onClick={confirmAbsences}>
+                Conferma assenze
+              </button>
+            )}
+          </dialog>
           <h3>Premi</h3>
           <div className="grid2 prizes">
             {tile("mvp")}
@@ -308,16 +508,12 @@ export function Live({
           </button>
         </div>
       )}
-      {live && ids.some((u) => rows[u].status === "In attesa") && (
-        <button onClick={() => set({ ...draft, rows: startRows(rows) })}>
-          Conferma i presenti in attesa
-        </button>
-      )}
       <h3>{live ? "Riepilogo" : "Sondaggio"}</h3>
       {live && (
         <p>
-          Controlla assenze e ritardi prima della chiusura. Gli altri convocati
-          risultano presenti.
+          Apri Presenze per spuntare chi è in campo. Usa Assenze non comunicate
+          per segnalare chi non ha avvisato. Chi aveva confermato al sondaggio è
+          già soggetto alla tariffa. Tocca Assente per registrare un avviso.
         </p>
       )}
       {ids.map((u) => {
@@ -372,6 +568,11 @@ export function Live({
                     Segna presente puntuale
                   </button>
                 )}
+                {abs &&
+                  !g.coach[u] &&
+                  ["Ignoto", "Nessuna risposta"].includes(x.poll) && (
+                    <small>{x.decision || "Esente"}</small>
+                  )}
                 {!abs && x.poll === "Assente" && (
                   <small>Presente dopo aver dichiarato assenza</small>
                 )}

@@ -115,10 +115,30 @@ export function Admin({ d, act }: { d: Data; act: Act }) {
         <details key={m.id}>
           <summary>
             <Name m={m} />
+            {d.activation?.[m.id] && <small> · {d.activation[m.id]}</small>}
           </summary>
           {upload(m.id)}
           {me.admin && (
             <>
+              {m.active &&
+                d.activation?.[m.id] &&
+                d.activation[m.id] !== "Attivo" && (
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      if (
+                        confirm(
+                          "Generare un nuovo invito per " +
+                            m.name +
+                            "? Il precedente non sarà più valido.",
+                        )
+                      )
+                        act({ action: "reinvite", uid: m.id });
+                    }}
+                  >
+                    Rigenera invito
+                  </button>
+                )}
               {member(m)}
               {["reset", "revoke"].map((action, i) => (
                 <button

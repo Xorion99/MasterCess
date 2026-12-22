@@ -140,6 +140,17 @@ export async function POST(req: NextRequest) {
         const res = json({
           me,
           members,
+          activation: me.admin
+            ? Object.fromEntries(
+                (
+                  await q`select m.id, case
+              when not m.active then 'Disabilitato'
+              when m.pin is not null then 'Attivo'
+              when exists (select 1 from tokens t where t.uid=m.id and t.invite and t.expires>now()) then 'Da attivare'
+              else 'Invito scaduto o revocato' end as status from members m`
+                ).map((row) => [row.id, row.status]),
+              )
+            : undefined,
           seasons,
           s: selected,
           accounts: selected ? board(selected) : [],

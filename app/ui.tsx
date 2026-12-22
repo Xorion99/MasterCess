@@ -15,6 +15,7 @@ export type Data = {
   accounts: Account[];
   me: Member;
   members: Member[];
+  activation?: Record<string, string>;
   s?: Season;
   seasons: { id: string; name: string; closed: boolean }[];
   r: Rules;

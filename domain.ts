@@ -638,14 +638,12 @@ export function settlement(debt: number, n: number) {
   check(n === debt && n > 0, "È necessario saldare l’intero debito corrente");
 }
 
-// La presenza di default non equivale a una conferma WhatsApp.
+// Il sondaggio non determina la presenza in campo.
 export function startRows(rows: Draft["rows"]): Draft["rows"] {
   return Object.fromEntries(
     Object.entries(rows).map(([id, r]) => [
       id,
-      r.status === "In attesa"
-        ? { ...r, status: r.poll === "Assente" ? "Assente" : "Presente" }
-        : r,
+      r.status === "In attesa" ? { ...r, status: "Assente" } : r,
     ]),
   );
 }

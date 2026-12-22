@@ -83,13 +83,25 @@ test("Accesso, sessione, pagamento, ranking e nuovo login", async ({
   await click("Sessioni");
   await click("Sessione test");
   for (let day = 1; day <= 12; day++) {
+    await expect(page.getByText("0/1 presenti")).toBeVisible();
+    await click("Presenze");
+    await page.getByRole("dialog").getByRole("checkbox").check();
+    await click("Conferma presenze");
     await expect(page.getByText("1/1 presenti")).toBeVisible();
     const choose = async () =>
       page.getByRole("dialog").getByRole("button", { name }).click();
     if (day === 1) {
       await page.screenshot({ path: "/tmp/field-actions.png", fullPage: true });
-      await click("Assenza");
-      await choose();
+      await click("Presenze");
+      await page.getByRole("dialog").getByRole("checkbox").uncheck();
+      await click("Conferma presenze");
+      await click("Assenze non comunicate");
+      await page.getByRole("dialog").getByRole("checkbox").check();
+      await click("Conferma assenze");
+      await expect(
+        page.getByText("Applica tariffa", { exact: true }),
+      ).toBeVisible();
+      await click("Assente");
       await page.getByLabel("Decisione").selectOption("Esente");
       await click("Conferma");
       await expect(page.getByText("0/1 presenti")).toBeVisible();
@@ -143,6 +155,10 @@ test("Accesso, sessione, pagamento, ranking e nuovo login", async ({
       .click();
     await click("Avvia sessione");
     await ok();
+    await expect(page.getByText("0/1 presenti")).toBeVisible();
+    await click("Presenze");
+    await page.getByRole("dialog").getByRole("checkbox").check();
+    await click("Conferma presenze");
     await expect(page.getByText("1/1 presenti")).toBeVisible();
     if (day === 4) {
       await page.getByRole("button", { name: /Il Fenomeno/ }).click();
@@ -230,11 +246,28 @@ test("Permessi, conflitti, revoca e rate limit", async ({
         data: { name, coach: isCoach, admin: false },
       })
     ).json();
-    const activation = { code, pin: "0012", confirm: "0012" };
+    const pending = await read();
+    const id = pending.members.find(
+      (m: { name: string }) => m.name === name,
+    ).id;
+    expect(pending.activation[id]).toBe("Da attivare");
+    const renewed = await post(admin, "reinvite", {
+      uid: id,
+      version: pending.version,
+      request: crypto.randomUUID(),
+    });
+    const activation = {
+      code: (await renewed.json()).code,
+      pin: "0012",
+      confirm: "0012",
+    };
+    expect(
+      (await post(client, "activate", { ...activation, code })).status(),
+    ).toBe(401);
     expect((await post(client, "activate", activation)).ok()).toBe(true);
     expect((await post(client, "activate", activation)).status()).toBe(401);
-    return (await read()).members.find((m: { name: string }) => m.name === name)
-      .id;
+    expect((await read()).activation[id]).toBe("Attivo");
+    return id;
   };
   const uid = await create(athlete, false);
   await create(coach, true);
