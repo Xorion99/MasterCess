@@ -410,7 +410,7 @@ export async function change(
         );
         g.rules = r;
         g.state = "Live";
-        g.rows = startRows(g.rows);
+        g.rows = startRows(g.rows, g.coach);
       } else {
         check(["draft", "close", "correct"].includes(k));
         check(

@@ -19,6 +19,7 @@ import {
   money,
   stamp,
   local,
+  athleteIds,
   startRows,
   type Game,
   type Draft,
@@ -56,13 +57,14 @@ export function Live({
     live = g.state !== "Prevista",
     types = g.rules.types;
   const [draft, set] = useState<Draft>(() => ({
-    rows: live && !closed ? startRows(g.rows) : g.rows,
+    rows: live && !closed ? startRows(g.rows, g.coach) : g.rows,
     hero: g.hero,
     mvp: g.mvp,
   }));
   const { rows } = draft,
     ids = Object.keys(rows),
-    present = ids.filter((u) => rows[u].status === "Presente");
+    athletes = athleteIds(g),
+    present = athletes.filter((u) => rows[u].status === "Presente");
   const dialog = useRef<HTMLDialogElement>(null);
   const [mode, modeSet] = useState(""),
     [selection, pick] = useState<string[]>([]),
@@ -82,13 +84,11 @@ export function Live({
       : mode === "CHALLENGE" && out === "Raddoppio vinto"
         ? 0
         : kind?.price;
-  const eligible = ids.filter(
-    (u) =>
-      mode === "poll" ||
-      mode === "absent" ||
-      mode === "late" ||
-      (rows[u].status === "Presente" &&
-        g.coach[u] === (kind?.coach ?? mode === "phrase")),
+  const eligible = ids.filter((u) =>
+    ["poll", "absent", "late"].includes(mode)
+      ? !g.coach[u]
+      : rows[u].status === "Presente" &&
+        g.coach[u] === (kind?.coach ?? mode === "phrase"),
   );
   const prev = list.find((a) => a.uid === id)?.a || initial();
   let estimate = list.find((a) => a.uid === id)?.results[g.id];
@@ -172,7 +172,7 @@ export function Live({
   }
   function confirmAttendance() {
     const next = { ...rows };
-    for (const u of ids) {
+    for (const u of athletes) {
       const row = rows[u];
       const status = checked.includes(u) ? "Presente" : "Assente";
       if (row.status !== status) {
@@ -325,7 +325,7 @@ export function Live({
           <div className="line">
             <h3>In campo</h3>
             <b>
-              {present.length}/{ids.length} presenti
+              {present.length}/{athletes.length} presenti
             </b>
           </div>
           <button
@@ -354,7 +354,7 @@ export function Live({
               </button>
             </div>
             <p>Spunta chi è in campo. Chi resta senza spunta è assente.</p>
-            {ids.map((u) => (
+            {athletes.map((u) => (
               <label className="attendanceRow" key={u}>
                 <input
                   type="checkbox"
@@ -384,7 +384,7 @@ export function Live({
             ))}
             <div className="attendanceFooter">
               <strong aria-live="polite">
-                {checked.length} presenti · {ids.length - checked.length}{" "}
+                {checked.length} presenti · {athletes.length - checked.length}{" "}
                 assenti
               </strong>
               <button className="primary wide" onClick={confirmAttendance}>
@@ -499,7 +499,10 @@ export function Live({
               set({
                 ...draft,
                 rows: Object.fromEntries(
-                  ids.map((u) => [u, { ...rows[u], poll: "Confermato" }]),
+                  ids.map((u) => [
+                    u,
+                    g.coach[u] ? rows[u] : { ...rows[u], poll: "Confermato" },
+                  ]),
                 ),
               })
             }
@@ -517,6 +520,7 @@ export function Live({
         </p>
       )}
       {ids.map((u) => {
+        if (g.coach[u] && (!live || !hasActions(u))) return null;
         const x = rows[u],
           abs = x.status === "Assente";
         if (
@@ -538,7 +542,7 @@ export function Live({
             {!live && <button onClick={() => open("poll", u)}>{x.poll}</button>}
             {live && (
               <div className="row">
-                {(abs || x.lateBand || x.arrival) && (
+                {!g.coach[u] && (abs || x.lateBand || x.arrival) && (
                   <button onClick={() => open(abs ? "absent" : "late", u)}>
                     {abs
                       ? "Assente"
@@ -547,33 +551,34 @@ export function Live({
                         : "Ritardo " + local(x.arrival!).toFormat("HH:mm")}
                   </button>
                 )}
-                {(abs ||
-                  x.lateBand ||
-                  x.arrival ||
-                  x.status === "In attesa") && (
-                  <button
-                    onClick={() =>
-                      replace(u, {
-                        ...x,
-                        status: "Presente",
-                        arrival: undefined,
-                        lateBand: undefined,
-                        notice: undefined,
-                        noticeFor: undefined,
-                        decision: undefined,
-                        reason: undefined,
-                      })
-                    }
-                  >
-                    Segna presente puntuale
-                  </button>
-                )}
+                {!g.coach[u] &&
+                  (abs ||
+                    x.lateBand ||
+                    x.arrival ||
+                    x.status === "In attesa") && (
+                    <button
+                      onClick={() =>
+                        replace(u, {
+                          ...x,
+                          status: "Presente",
+                          arrival: undefined,
+                          lateBand: undefined,
+                          notice: undefined,
+                          noticeFor: undefined,
+                          decision: undefined,
+                          reason: undefined,
+                        })
+                      }
+                    >
+                      Segna presente puntuale
+                    </button>
+                  )}
                 {abs &&
                   !g.coach[u] &&
                   ["Ignoto", "Nessuna risposta"].includes(x.poll) && (
                     <small>{x.decision || "Esente"}</small>
                   )}
-                {!abs && x.poll === "Assente" && (
+                {!g.coach[u] && !abs && x.poll === "Assente" && (
                   <small>Presente dopo aver dichiarato assenza</small>
                 )}
                 {x.clown && (

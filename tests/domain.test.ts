@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import {
   assess,
+  athleteIds,
   startRows,
   loyaltyNotices,
   blank,
@@ -310,13 +311,20 @@ test("Riconoscimenti storici cumulativi senza bonus, assenze o multe aggiuntive"
   });
 });
 test("Avvio con tutti assenti anche se confermati, senza sovrascrivere presenze salvate", () => {
-  const rows = startRows({
-    u: blank(),
-    v: { ...blank(), poll: "Assente" },
-    w: abs,
-    x: { ...blank(), poll: "Confermato" },
-    y: { ...blank(), status: "Presente", lateBand: "medium" },
-  });
+  const coach = { mister: true };
+  const rows = startRows(
+    {
+      mister: blank(),
+      u: blank(),
+      v: { ...blank(), poll: "Assente" },
+      w: abs,
+      x: { ...blank(), poll: "Confermato" },
+      y: { ...blank(), status: "Presente", lateBand: "medium" },
+    },
+    coach,
+  );
+  expect(athleteIds({ rows, coach })).toEqual(["u", "v", "w", "x", "y"]);
+  expect(rows.mister.status).toBe("Presente");
   expect(rows.x).toMatchObject({ status: "Assente", poll: "Confermato" });
   expect(rows.y).toMatchObject({ status: "Presente", lateBand: "medium" });
   expect(rows.u).toMatchObject({ status: "Assente", poll: "Ignoto" });

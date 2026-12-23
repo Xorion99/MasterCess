@@ -611,7 +611,7 @@ export function account(s: Season, uid: string) {
     Ritardi: count((g) => !!(g.rows[uid].arrival || g.rows[uid].lateBand)),
     Fedeltà: a.best,
     Multe: entries.filter((e) => !["EXTRA", "OPEN"].includes(e.code)).length,
-    Presenze: count((g) => g.rows[uid].status === "Presente"),
+    Presenze: count((g) => !g.coach[uid] && g.rows[uid].status === "Presente"),
   };
   return {
     uid,
@@ -639,11 +639,22 @@ export function settlement(debt: number, n: number) {
 }
 
 // Il sondaggio non determina la presenza in campo.
-export function startRows(rows: Draft["rows"]): Draft["rows"] {
+export function athleteIds(g: Pick<Game, "rows" | "coach">) {
+  return Object.keys(g.rows).filter((id) => !g.coach[id]);
+}
+
+export function startRows(
+  rows: Draft["rows"],
+  coach: Game["coach"],
+): Draft["rows"] {
   return Object.fromEntries(
     Object.entries(rows).map(([id, r]) => [
       id,
-      r.status === "In attesa" ? { ...r, status: "Assente" } : r,
+      coach[id] && r.status !== "Presente"
+        ? { ...r, status: "Presente" }
+        : r.status === "In attesa"
+          ? { ...r, status: "Assente" }
+          : r,
     ]),
   );
 }

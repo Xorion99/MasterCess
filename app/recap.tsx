@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Share2 } from "lucide-react";
 import {
+  athleteIds,
   money,
   when,
   local,
@@ -52,8 +53,9 @@ async function render(canvas: HTMLCanvasElement, { s, g, list, test }: Props) {
     ];
   });
   const total = rows.reduce((v, r) => v + r.total, 0);
-  const present = Object.values(g.rows).filter(
-    (r) => r.status === "Presente",
+  const athletes = athleteIds(g);
+  const present = athletes.filter(
+    (id) => g.rows[id].status === "Presente",
   ).length;
   const height =
     910 +
@@ -134,8 +136,8 @@ async function render(canvas: HTMLCanvasElement, { s, g, list, test }: Props) {
   text(
     present +
       (present === 1 ? " PRESENTE   /   " : " PRESENTI   /   ") +
-      (Object.keys(g.rows).length - present) +
-      (Object.keys(g.rows).length - present === 1 ? " ASSENTE" : " ASSENTI"),
+      (athletes.length - present) +
+      (athletes.length - present === 1 ? " ASSENTE" : " ASSENTI"),
     55,
     345,
     30,

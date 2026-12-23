@@ -290,10 +290,10 @@ export function Summary({
             <section key={a.uid}>
               <div className="line">
                 <Name m={s.members[a.uid]} />
-                <b>{r.status}</b>
+                {!g.coach[a.uid] && <b>{r.status}</b>}
               </div>
               <p>
-                {r.poll} {r.reason}{" "}
+                {!g.coach[a.uid] && r.poll} {r.reason}{" "}
                 {r.lateBand && " · " + lateBands(g.rules.p)[r.lateBand].range}{" "}
                 {r.arrival && " · Arrivo " + when(r.arrival)}{" "}
                 {r.notice &&
