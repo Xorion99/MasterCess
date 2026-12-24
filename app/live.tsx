@@ -53,6 +53,7 @@ export function Live({
   simulation?: boolean;
 }) {
   const s = d.s!,
+    canEditPhrase = !d.me.coach,
     closed = g.state === "Chiusa",
     live = g.state !== "Prevista",
     types = g.rules.types;
@@ -482,7 +483,7 @@ export function Live({
               )
               .map(tile)}
             {tile("clown")}
-            {ids.some((u) => g.coach[u]) && tile("phrase")}
+            {canEditPhrase && ids.some((u) => g.coach[u]) && tile("phrase")}
           </div>
           <details>
             <summary>Conferme e ordine dei bonus</summary>
@@ -586,7 +587,10 @@ export function Live({
                     Pagliaccio · {x.clown}
                   </button>
                 )}
-                {x.phrase && (
+                {x.phrase && !canEditPhrase && (
+                  <small>Frase · {x.phrase}</small>
+                )}
+                {x.phrase && canEditPhrase && (
                   <button onClick={() => open("phrase", u)}>
                     Frase · {x.phrase}
                   </button>
