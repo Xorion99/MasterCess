@@ -421,15 +421,6 @@ aside button {
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
-.trophies section {
-  color: var(--gold);
-  transform: skewY(-2deg);
-}
-.trophies section + section {
-  color: #ff7875;
-  border-color: var(--red);
-  transform: skewY(2deg);
-}
 .track {
   display: flex;
   gap: 3px;
@@ -518,9 +509,6 @@ aside button {
   }
   section {
     padding: 10px;
-  }
-  .trophies h2 {
-    font-size: 35px;
   }
   .line {
     flex-wrap: wrap;

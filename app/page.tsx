@@ -1,4 +1,5 @@
 "use client";
+import { Ranking } from "./ranking";
 import { Cash } from "./cash";
 import { Sessions } from "./sessions";
 import { Rulebook } from "./rulebook";
@@ -15,26 +16,17 @@ import {
   ArrowRight,
   LockKeyhole,
   Volleyball,
-  Crown,
   Shield,
   Star,
   Zap,
 } from "lucide-react";
 import { motion, MotionConfig } from "motion/react";
-import {
-  loyaltyNotices,
-  board,
-  money,
-  when,
-  type Season,
-  type Account,
-} from "../domain";
+import { loyaltyNotices, board, money, when, type Season } from "../domain";
 import {
   Form,
   Field,
   DateField,
   Name,
-  Stats,
   Summary,
   date,
   type Cmd,
@@ -488,15 +480,6 @@ export default function App() {
   const total = (k: "cash" | "debt" | "rank" | "food" | "extra") =>
     list.reduce((v, a) => v + a[k], 0) +
     (k === "cash" ? s?.global?.amount || 0 : 0);
-  const value = (a: Account) =>
-    metric === "KING & SHIT"
-      ? a.rank
-      : a.stats[metric as keyof Account["stats"]];
-  const sorted = [...list].sort(
-    (a, b) => (value(a) - value(b)) * (metric === "KING & SHIT" ? 1 : -1),
-  );
-  const position = (a: Account) =>
-    sorted.findIndex((x) => value(x) === value(a)) + 1;
   const dashboard = mine && s && (
     <>
       <div className="hero">
@@ -924,89 +907,13 @@ export default function App() {
                     <Cash key={s.id} s={s} d={d} act={act} can={!!can} />
                   )}
                   {page === "Ranking" && s && (
-                    <>
-                      <div className="grid2 trophies">
-                        {["KING", "SHIT"].map((k, i) => (
-                          <section key={k}>
-                            {i ? (
-                              <svg width="48" height="48" viewBox="0 0 48 48">
-                                <path
-                                  fill="currentColor"
-                                  d="M7 43Q-1 35 9 30Q4 22 15 19Q11 14 21 11L19 3Q36 7 33 18Q44 21 39 30Q50 36 41 43Z"
-                                />
-                                <path
-                                  stroke="black"
-                                  strokeWidth="4"
-                                  d="M16 28l5 2m6 0 5-2"
-                                />
-                              </svg>
-                            ) : (
-                              <Crown size={48} />
-                            )}
-                            <h2>{k}</h2>
-                            <p>
-                              {i ? "Lo sponsor della cena" : "Il più virtuoso"}
-                            </p>
-                            {list.length > 1 &&
-                              list
-                                .filter(
-                                  (a) =>
-                                    a.rank ===
-                                    (i ? list.at(-1) : list[0])?.rank,
-                                )
-                                .map((a) => (
-                                  <strong key={a.uid}>
-                                    {s.members[a.uid].name} ·{" "}
-                                    {money(a.rank)}{" "}
-                                  </strong>
-                                ))}
-                          </section>
-                        ))}
-                      </div>
-                      <p>
-                        Pari merito a parità di valore. KING e SHIT sommano le
-                        multe nette escluse maggiorazioni e cibo. Fedeltà misura
-                        il record di presenze consecutive nel ciclo.
-                      </p>
-                      <details>
-                        <summary>Statistiche di gruppo</summary>
-                        {Object.keys(list[0]?.stats || {}).map((k) => (
-                          <p key={k}>
-                            {k} ·{" "}
-                            {k === "Fedeltà"
-                              ? Math.max(...list.map((a) => a.a.best))
-                              : list.reduce(
-                                  (v, a) =>
-                                    v + a.stats[k as keyof Account["stats"]],
-                                  0,
-                                )}
-                          </p>
-                        ))}
-                      </details>
-                      <select
-                        aria-label="Classifica"
-                        value={metric}
-                        onChange={(e) => rank(e.target.value)}
-                      >
-                        {[
-                          "KING & SHIT",
-                          ...Object.keys(list[0]?.stats || {}),
-                        ].map((k) => (
-                          <option key={k}>{k}</option>
-                        ))}
-                      </select>
-                      {sorted.map((a) => (
-                        <details key={a.uid}>
-                          <summary>
-                            #{position(a)} <Name m={s.members[a.uid]} /> ·{" "}
-                            {metric === "KING & SHIT"
-                              ? money(a.rank)
-                              : value(a)}
-                          </summary>
-                          <Stats a={a} s={s} />
-                        </details>
-                      ))}
-                    </>
+                    <Ranking
+                      s={s}
+                      list={list}
+                      viewer={me.id}
+                      metric={metric}
+                      change={rank}
+                    />
                   )}
                   {page === "Stats" && s && <PlayerStats d={d} now={now} />}
                   {page === "Profilo" && (
