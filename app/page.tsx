@@ -3,7 +3,7 @@ import { Ranking } from "./ranking";
 import { Cash } from "./cash";
 import { Sessions } from "./sessions";
 import { Rulebook } from "./rulebook";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useEffectEvent } from "react";
 import {
   ChartNoAxesColumn,
   House,
@@ -265,6 +265,21 @@ function Login({ login }: { login: (b: Record<string, unknown>) => void }) {
     </main>
   );
 }
+type Screen = {
+  page: string;
+  game: string;
+  from?: string;
+  preview?: boolean;
+  calendarDate?: number;
+  filter?: string | null;
+};
+
+function saveScreen(screen: Screen, replace = false) {
+  const state = { ...history.state, mastercess: screen };
+  if (replace) history.replaceState(state, "");
+  else history.pushState(state, "");
+}
+
 export default function App() {
   const [d, set] = useState<Data>(),
     [loading, load] = useState(true),
@@ -281,7 +296,27 @@ export default function App() {
   const [reward, celebrate] = useState(""),
     lock = useRef(false),
     [now, tick] = useState(Date.now);
-  function nav(x: string, id = "") {
+  function nav(x: string, id = "", replace = false) {
+    const current: Screen | undefined = history.state?.mastercess;
+    const source = game ? "Allenamento" : page;
+    if (
+      (game || page === "Sessione test") &&
+      x === current?.from &&
+      !id &&
+      x === "Sessioni" &&
+      !preview
+    ) {
+      history.back();
+      return;
+    }
+    if (x !== page || id !== game || preview) {
+      const overwrite = replace || !!preview;
+      saveScreen(
+        { page: x, game: id, from: overwrite ? current?.from : source },
+        overwrite,
+      );
+    }
+
     const h = d?.s?.games.find((y) => y.id === id);
     if (h?.state === "Chiusa" && (h.mvp === d?.me.id || h.hero === d?.me.id)) {
       celebrate(
@@ -356,6 +391,63 @@ export default function App() {
     can = manager && !s?.final;
   const viewer = me?.id,
     archived = !!s?.final;
+  const session = useRef("");
+  // Keep history free of account data, invite codes and payment drafts.
+  const restore = useEffectEvent((event: PopStateEvent) => {
+    if (!viewer) return;
+    const modal = document.querySelector<HTMLDialogElement>("dialog[open]");
+    if (modal) {
+      modal.close();
+      saveScreen({ page, game });
+      return;
+    }
+    const target: Screen = (event.state?.mcSession === session.current &&
+      event.state?.mastercess) || {
+      page: "Home",
+      game: "",
+    };
+    if (event.state?.mcSession !== session.current)
+      history.replaceState(
+        { ...history.state, mcSession: session.current, mastercess: target },
+        "",
+      );
+    go(target.page);
+    open(target.game);
+    show(undefined);
+    say("");
+    if (target.page === "Sessioni" && !target.game) {
+      setCalendarDate(target.calendarDate);
+      choose(target.filter ?? null);
+    }
+    if (target.page === "Gestione" && manager)
+      void run(() => read(s?.id, true));
+    window.scrollTo(0, 0);
+  });
+  useEffect(() => {
+    if (!viewer) return;
+    session.current = crypto.randomUUID();
+    history.replaceState(
+      {
+        ...history.state,
+        mcSession: session.current,
+        mastercess: { page: "Home", game: "" },
+      },
+      "",
+    );
+    const back = (event: PopStateEvent) => restore(event);
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, [viewer]);
+
+  useEffect(() => {
+    if (viewer && page === "Sessioni" && !game && !preview) {
+      saveScreen(
+        { ...history.state?.mastercess, page, game, calendarDate, filter },
+        true,
+      );
+    }
+  }, [viewer, page, game, calendarDate, filter, preview]);
+
   useEffect(() => {
     if (
       !viewer ||
@@ -445,10 +537,12 @@ export default function App() {
         file,
       );
       if (result.preview) {
+        saveScreen({ page, game, preview: true });
         show({ s: result.preview, cmd });
         window.scrollTo(0, 0);
         return;
       }
+      if (history.state?.mastercess?.preview) history.back();
       show(undefined);
       if (result.code) {
         invite(result.code);
@@ -457,7 +551,7 @@ export default function App() {
       if (cmd.action === "logout") {
         set(undefined);
         invite("");
-        nav("Home");
+        nav("Home", "", true);
         return;
       }
       if (cmd.action === "schedule") {
@@ -701,7 +795,7 @@ export default function App() {
                         </p>
                       </article>
                     ))}
-                    <button onClick={() => show(undefined)}>Indietro</button>
+                    <button onClick={() => history.back()}>Indietro</button>
                     <button
                       className="primary"
                       onClick={() => act(preview.cmd)}
@@ -819,7 +913,9 @@ export default function App() {
                     s &&
                     (g ? (
                       <>
-                        <button onClick={() => open("")}>← Calendario</button>
+                        <button onClick={() => nav("Sessioni", "", true)}>
+                          ← Calendario
+                        </button>
                         <h3>
                           {when(g.t)} · {g.state}
                         </h3>
@@ -915,7 +1011,9 @@ export default function App() {
                       change={rank}
                     />
                   )}
-                  {page === "Stats" && s && <PlayerStats key={s.id} d={d} now={now} />}
+                  {page === "Stats" && s && (
+                    <PlayerStats key={s.id} d={d} now={now} />
+                  )}
                   {page === "Profilo" && (
                     <>
                       <Profile d={d} account={mine} act={act} />
