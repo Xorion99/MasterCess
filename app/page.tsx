@@ -1,4 +1,5 @@
 "use client";
+import { Sessions } from "./sessions";
 import { Rulebook } from "./rulebook";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -286,7 +287,8 @@ export default function App() {
     [msg, say] = useState(""),
     [page, go] = useState("Home"),
     [game, open] = useState(""),
-    [filter, choose] = useState(""),
+    [calendarDate, setCalendarDate] = useState<number>(),
+    [filter, choose] = useState<string | null>(null),
     [metric, rank] = useState("KING & SHIT"),
     [code, invite] = useState(""),
     [preview, show] = useState<{ s: Season; cmd: Cmd }>();
@@ -304,6 +306,10 @@ export default function App() {
       );
       sound();
       setTimeout(() => celebrate(""), 2400);
+    }
+    if (x !== "Sessioni") {
+      setCalendarDate(undefined);
+      choose(null);
     }
     go(x);
     open(id);
@@ -467,6 +473,10 @@ export default function App() {
         invite("");
         nav("Home");
         return;
+      }
+      if (cmd.action === "schedule") {
+        setCalendarDate(Number(cmd.data));
+        choose(null);
       }
       if (cmd.action === "close") sound();
       await read(
@@ -786,18 +796,16 @@ export default function App() {
                       </div>
                     </div>
                   )}
-                  {can &&
-                    s &&
-                    (page === "Gestione" || (page === "Sessioni" && !g)) && (
-                      <>
-                        <button
-                          className="primary"
-                          onClick={() => nav("Sessione test")}
-                        >
-                          Sessione test
-                        </button>
-                      </>
-                    )}
+                  {can && s && page === "Gestione" && (
+                    <>
+                      <button
+                        className="primary"
+                        onClick={() => nav("Sessione test")}
+                      >
+                        Sessione test
+                      </button>
+                    </>
+                  )}
                   {page === "Sessione test" && can && s && (
                     <Practice d={d} exit={() => nav("Sessioni")} />
                   )}
@@ -906,46 +914,18 @@ export default function App() {
                         )}
                       </>
                     ) : (
-                      <>
-                        {can && (
-                          <details>
-                            <summary>+ Allenamento</summary>
-                            <Form
-                              label="Programma"
-                              submit={(f) =>
-                                act({ action: "schedule", data: date(f, "t") })
-                              }
-                            >
-                              <DateField label="Inizio" k="t" />
-                            </Form>
-                          </details>
-                        )}
-                        <select
-                          aria-label="Stato"
-                          value={filter}
-                          onChange={(e) => choose(e.target.value)}
-                        >
-                          <option value="">Tutti gli stati</option>
-                          {["Prevista", "Live", "Chiusa", "Annullata"].map(
-                            (x) => (
-                              <option key={x}>{x}</option>
-                            ),
-                          )}
-                        </select>
-                        {!games.length && <p>Calendario vuoto.</p>}
-                        {games
-                          .filter((h) => !filter || h.state === filter)
-                          .map((h) => (
-                            <button
-                              className="line wide"
-                              key={h.id}
-                              onClick={() => open(h.id)}
-                            >
-                              {when(h.t)}
-                              <b>{h.state}</b>
-                            </button>
-                          ))}
-                      </>
+                      <Sessions
+                        games={games}
+                        now={now}
+                        can={!!can}
+                        act={act}
+                        cursor={calendarDate}
+                        move={setCalendarDate}
+                        filter={filter}
+                        choose={choose}
+                        test={() => nav("Sessione test")}
+                        view={(id) => nav("Sessioni", id)}
+                      />
                     ))}
                   {page === "Cassa" && s && (
                     <>
@@ -1160,7 +1140,9 @@ export default function App() {
                   {page === "Profilo" && (
                     <>
                       <Profile d={d} account={mine} act={act} />
-                      <div><Notes /></div>
+                      <div>
+                        <Notes />
+                      </div>
                     </>
                   )}
                   {page === "Notifiche" && (
