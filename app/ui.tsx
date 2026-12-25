@@ -210,9 +210,6 @@ export function Ledger({
   );
 }
 export function Stats({ a, s }: { a: Account; s: Season }) {
-  const opening = s.open[a.uid];
-  const results = Object.values(a.results),
-    entries = a.entries.filter((e) => !["OPEN", "EXTRA"].includes(e.code));
   return (
     <>
       <div className="grid2">
@@ -226,6 +223,16 @@ export function Stats({ a, s }: { a: Account; s: Season }) {
         Assenze {a.total - a.stats.Presenze} · Frequenza{" "}
         {a.total ? Math.round((a.stats.Presenze * 100) / a.total) + "%" : "—"}
       </p>
+      <StatsDetails a={a} s={s} />
+    </>
+  );
+}
+export function StatsDetails({ a, s }: { a: Account; s: Season }) {
+  const opening = s.open[a.uid];
+  const results = Object.values(a.results),
+    entries = a.entries.filter((e) => !["OPEN", "EXTRA"].includes(e.code));
+  return (
+    <>
       <p>
         {opening &&
         (opening.mvpCount || opening.heroCount || opening.clownCount) ? (

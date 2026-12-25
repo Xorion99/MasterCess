@@ -41,6 +41,7 @@ import {
   type Data,
   type Act,
 } from "./ui";
+import { Profile } from "./profile";
 import { Practice } from "./practice";
 import { PlayerStats } from "./streaks";
 import { Recap } from "./recap";
@@ -1158,28 +1159,8 @@ export default function App() {
                   {page === "Stats" && s && <PlayerStats d={d} now={now} />}
                   {page === "Profilo" && (
                     <>
-                      <Name m={me} />
-                      <Notes />
-                      <button
-                        onClick={() =>
-                          act({
-                            action: "prefs",
-                            data: null,
-                            ...{ sound: !d.sound, seen: d.seen },
-                          })
-                        }
-                      >
-                        Audio {d.sound ? "attivo" : "spento"}
-                      </button>
-                      <button onClick={() => act({ action: "logout" })}>
-                        Esci
-                      </button>
-                      {mine && s && (
-                        <>
-                          <Stats a={mine} s={s} />
-                          <Ledger a={mine} s={s} />
-                        </>
-                      )}
+                      <Profile d={d} account={mine} act={act} />
+                      <div><Notes /></div>
                     </>
                   )}
                   {page === "Notifiche" && (
