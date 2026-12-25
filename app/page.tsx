@@ -1,4 +1,5 @@
 "use client";
+import { Cash } from "./cash";
 import { Sessions } from "./sessions";
 import { Rulebook } from "./rulebook";
 import { useEffect, useState, useRef } from "react";
@@ -33,10 +34,8 @@ import {
   Field,
   DateField,
   Name,
-  Ledger,
   Stats,
   Summary,
-  str,
   date,
   type Cmd,
   type Data,
@@ -57,11 +56,6 @@ const tabs = ["Home", "Sessioni", "Cassa", "Ranking", "Stats", "Profilo"],
     ChartNoAxesColumn,
     UserRound,
   ];
-function parseMoney(v: string) {
-  if (!/^\d{1,8}([.,]\d{1,2})?$/.test(v)) return 0;
-  const [whole, part = ""] = v.split(/[.,]/);
-  return Number(whole) * 100 + Number(part.padEnd(2, "0"));
-}
 function Brand() {
   return (
     <img src="/mastercess.webp" alt="MasterCess" width="108" height="72" />
@@ -494,7 +488,6 @@ export default function App() {
   const total = (k: "cash" | "debt" | "rank" | "food" | "extra") =>
     list.reduce((v, a) => v + a[k], 0) +
     (k === "cash" ? s?.global?.amount || 0 : 0);
-  const matured = total("rank") + total("extra");
   const value = (a: Account) =>
     metric === "KING & SHIT"
       ? a.rank
@@ -928,128 +921,7 @@ export default function App() {
                       />
                     ))}
                   {page === "Cassa" && s && (
-                    <>
-                      <div className="hero">
-                        <small>SALVADANAIO · CONTANTI</small>
-                        <h2>{money(total("cash"))}</h2>
-                        <strong>
-                          {matured
-                            ? Math.round((total("cash") / matured) * 100) + "%"
-                            : "—"}{" "}
-                          riscosso
-                        </strong>
-                      </div>
-                      <h3>Da riscuotere {money(total("debt"))}</h3>
-                      {s.global && (
-                        <p>
-                          Cash senza dettaglio {money(s.global.amount)} ·{" "}
-                          {s.global.note}
-                        </p>
-                      )}
-                      <p>
-                        Multe nette {money(total("rank") + total("food"))} ·
-                        Maggiorazioni {money(total("extra"))} · Cibo{" "}
-                        {money(total("food"))}
-                      </p>
-                      {list.map((a) => (
-                        <details key={a.uid}>
-                          <summary>
-                            <Name m={s.members[a.uid]} /> · Deve {money(a.debt)}{" "}
-                            · Versato {money(a.cash)}
-                          </summary>
-                          {s.open[a.uid] && (
-                            <p>
-                              Saldo di apertura al {when(s.open[a.uid].cut)} ·
-                              Cash {money(s.open[a.uid].cash)} · Debito{" "}
-                              {money(s.open[a.uid].debt)}
-                            </p>
-                          )}
-                          <p>
-                            Credito {money(a.credit)} · Maggiorazioni{" "}
-                            {money(a.extra)} · Cibo {money(a.food)}
-                          </p>
-                          <Ledger
-                            a={a}
-                            s={s}
-                            act={can ? act : undefined}
-                            d={d}
-                          />
-                          {can && a.debt > 0 && (
-                            <Form
-                              label="Salda tutto"
-                              submit={(f) =>
-                                act(
-                                  {
-                                    action: "cash",
-                                    uid: a.uid,
-                                    data: {
-                                      amount: parseMoney(str(f, "amount")),
-                                      t: date(f, "t") || Date.now(),
-                                    },
-                                  },
-                                  true,
-                                )
-                              }
-                            >
-                              <Field
-                                k="amount"
-                                label="Contanti ricevuti (€)"
-                                value={(a.debt / 100).toFixed(2)}
-                              />
-                              <DateField
-                                label="Data effettiva · vuoto per adesso"
-                                k="t"
-                                optional
-                              />
-                            </Form>
-                          )}
-                          {s.payments
-                            .filter((p) => p.uid === a.uid)
-                            .map((p) => (
-                              <article key={p.id}>
-                                {when(p.t)} · {money(p.amount)} ·{" "}
-                                {d.members.find((m) => m.id === p.by)?.name}
-                                <p>
-                                  Rettificato{" "}
-                                  {money(
-                                    p.amount +
-                                      p.changes.reduce(
-                                        (n, x) => n + x.delta,
-                                        0,
-                                      ),
-                                  )}
-                                </p>
-                                {can && (
-                                  <button
-                                    onClick={() => {
-                                      const delta = Number(
-                                        prompt(
-                                          "Differenza in centesimi con segno",
-                                        ),
-                                      );
-                                      const reason = prompt(
-                                        "Motivo errore materiale",
-                                      );
-                                      if (delta && reason)
-                                        act(
-                                          {
-                                            action: "adjust",
-                                            uid: a.uid,
-                                            data: { id: p.id, delta },
-                                            reason,
-                                          },
-                                          true,
-                                        );
-                                    }}
-                                  >
-                                    Rettifica
-                                  </button>
-                                )}
-                              </article>
-                            ))}
-                        </details>
-                      ))}
-                    </>
+                    <Cash key={s.id} s={s} d={d} act={act} can={!!can} />
                   )}
                   {page === "Ranking" && s && (
                     <>
