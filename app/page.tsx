@@ -645,7 +645,7 @@ export default function App() {
                     : page === "Home"
                       ? "Ciao, " + me.name + "!"
                       : page === "Stats"
-                        ? "Stats giocatori"
+                        ? "Stats squadra"
                         : page}
                 </h1>
                 {preview && (
@@ -915,7 +915,7 @@ export default function App() {
                       change={rank}
                     />
                   )}
-                  {page === "Stats" && s && <PlayerStats d={d} now={now} />}
+                  {page === "Stats" && s && <PlayerStats key={s.id} d={d} now={now} />}
                   {page === "Profilo" && (
                     <>
                       <Profile d={d} account={mine} act={act} />
