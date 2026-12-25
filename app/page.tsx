@@ -1,4 +1,5 @@
 "use client";
+import { Rulebook } from "./rulebook";
 import { useEffect, useState, useRef } from "react";
 import {
   ChartNoAxesColumn,
@@ -1214,72 +1215,7 @@ export default function App() {
                     </>
                   )}
                   {["Home", "Profilo", "Gestione"].includes(page) && (
-                    <details>
-                      <summary>Regolamento · v{d.r.version}</summary>
-                      <p>
-                        Ritardo oltre {d.r.p.tolleranza} minuti. Avvisa almeno{" "}
-                        {d.r.p.orePreavviso} ore prima per azzerare la tariffa
-                        con il jolly, condiviso con l’assenza e disponibile di
-                        nuovo dopo {d.r.p.oreJolly} ore. Il mister paga la
-                        tariffa piena.
-                      </p>
-                      <p>
-                        Ogni assenza interrompe la serie. Alla quarta e ottava
-                        presenza il credito vale solo quel giorno. La prima
-                        sessione utile dopo {d.r.p.oreScatto} ore di insoluto
-                        aggiunge {money(d.r.p.maggiorazione)} al debito
-                        complessivo.
-                      </p>
-                      {Array.from(
-                        new Map(
-                          games
-                            .filter((h) => h.rules.version !== d.r.version)
-                            .map((h) => [h.rules.version, h.rules]),
-                        ).values(),
-                      ).map((r) => (
-                        <details key={r.version}>
-                          <summary>Versione {r.version}</summary>
-                          {Object.values(r.types).map((k) => (
-                            <p key={k.label}>
-                              {k.label} · {money(k.price)}
-                            </p>
-                          ))}
-                          {Object.entries(r.p).map(([k, v]) => (
-                            <p key={k}>
-                              {k} · {v}{" "}
-                              {k.startsWith("ore")
-                                ? "ore"
-                                : k.includes("Fascia") || k === "tolleranza"
-                                  ? "minuti"
-                                  : "centesimi"}
-                            </p>
-                          ))}
-                        </details>
-                      ))}
-                      <p>
-                        Gli atleti hanno precedenza nel proporre la sfida. Il
-                        mister vota solo per sciogliere le parità. Eroe dimezza,
-                        MVP azzera. La Vita copre la prima multa positiva alla
-                        prossima presenza. Immunità al 12° escluse le sfide.
-                      </p>
-                      {Object.values(d.r.types)
-                        .filter((k) => k.active)
-                        .map((k) => (
-                          <p key={k.label}>
-                            {k.label} · {money(k.price)} {k.description}
-                          </p>
-                        ))}
-                      {Object.entries(d.r.p).map(([k, v]) => (
-                        <p key={k}>
-                          {k} ·{" "}
-                          {k.includes("Fascia") || k === "tolleranza"
-                            ? v + " min"
-                            : k.startsWith("ore")
-                              ? v + " h"
-                              : money(v)}
-                        </p>
-                      ))}
-                    </details>
+                    <Rulebook />
                   )}
                 </div>
               </motion.div>
